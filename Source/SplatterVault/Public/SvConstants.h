@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 
 /** The SDK's version (semver). */
-#define SPLATTERVAULT_SDK_VERSION TEXT("0.1.0")
+#define SPLATTERVAULT_SDK_VERSION TEXT("0.2.0")
 
 /** The ways a player signs in (the token's amr, and identities[].provider). */
 namespace SvProviders

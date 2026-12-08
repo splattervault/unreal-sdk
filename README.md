@@ -12,7 +12,7 @@ SplatterVault's studio services for Unreal Engine game clients, in C++ and Bluep
   Meta Quest purchase sync, and a pending-change queue that finishes interrupted purchases after a crash or a lost
   connection.
 
-Version **0.1.0 (preview)**. Unreal Engine **5.3 or newer**, on Win64 and Android (Meta Quest). The code also has
+Version **0.2.0 (preview)**. Unreal Engine **5.3 or newer**, on Win64 and Android (Meta Quest). The code also has
 paths for Mac, iOS and Linux (with an obfuscated token store, see [Security](#security-and-storage)), but they are not
 built yet and the plugin does not list them.
 
