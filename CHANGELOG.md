@@ -30,12 +30,13 @@ All notable changes to the SplatterVault Unreal Engine plugin. The format follow
   token, a request made before the token runs out still goes through with it, nobody is signed out and On Sign In
   Required does not fire; the same refresh token renews once it is switched back on. Only `refresh_invalid` ends a
   sign-in.
-- The bundled API mock (0.2.2, the same files as the other SDKs'): the activation, poll and authorization-code (PKCE) routes with pending, slow_down,
+- The bundled API mock (0.3.0, the same files as the other SDKs'): the activation, poll and authorization-code (PKCE) routes with pending, slow_down,
   declined and expired answers, `/__mock/activation/approve|deny|expire`, `/__mock/authorize`,
   `/__mock/splattervault/disconnect`, `--activation-interval` / `--activation-ttl` (and `activationInterval` in
   `/__mock/config`; `providers.splattervault` false / true pauses and resumes renewals: 403 `sign_in_paused`, the
   sign-in kept); refresh tokens keep the method of the sign-in that made them; it answers as the API's code does (a declined code says so first, `slow_down` also for an approved code and without moving the poll clock, an approval that can no longer sign in is declined, the code exchange wants exactly the redirect URI the code was made for), and a disconnect, an unlink of `splattervault` or an erase end what the account gave the player. It also gains
-  the 0.1.1 region areas (`GET /regions/areas`), and its `studio-api.json` is the API's generated description.
+  the region areas (`GET /regions/areas`) and player areas (`POST /regions/player-areas`) of the other SDKs' copies, and
+  its `studio-api.json` is the API's generated description (both player areas and the Sign in with SplatterVault routes).
 
 ### Changed
 
