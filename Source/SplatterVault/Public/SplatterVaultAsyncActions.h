@@ -8,6 +8,7 @@
 #include "SplatterVaultAsyncActions.generated.h"
 
 class FSplatterVaultClient;
+class FSvCancelHandle;
 
 /**
  * Blueprint async nodes for SplatterVault. Every node has On Success and On Failure pins; both carry the result and
@@ -107,6 +108,50 @@ private:
 	bool bFlag = false;
 };
 
+// ─── Sign in with SplatterVault ───────────────────────────────────────────────────────────────────────────────────
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSvActivationCodePin, const FSvActivationCode&, Code);
+
+/**
+ * Sign in with SplatterVault: the player approves this game with their SplatterVault account on a phone or a computer.
+ * On Code Ready fires first, with the code to show (User Code and Verification Uri, or a QR code of Verification Uri
+ * Complete). On Success fires once the player approved (renewable, like an email sign-in); On Failure when they
+ * declined (access_denied), the code ran out (expired_token), Cancel was called (cancelled), or another sign-in, a
+ * sign-out or another Sign In With SplatterVault started meanwhile (sign_in_changed). Call Cancel Sign In on the node's
+ * Async Task pin when the player backs out.
+ */
+UCLASS(BlueprintType, meta = (ExposedAsyncProxy = AsyncTask))
+class SPLATTERVAULT_API USvSplatterVaultSignInAsyncAction : public USvAsyncActionBase
+{
+	GENERATED_BODY()
+
+public:
+	/** The code to show the player (it fires once, before On Success or On Failure). */
+	UPROPERTY(BlueprintAssignable)
+	FSvActivationCodePin OnCodeReady;
+
+	UPROPERTY(BlueprintAssignable)
+	FSvSignInPin OnSuccess;
+
+	UPROPERTY(BlueprintAssignable)
+	FSvSignInPin OnFailure;
+
+	/** Asks for a code to show the player, then waits until they approve this game on the SplatterVault website. */
+	UFUNCTION(BlueprintCallable, Category = "SplatterVault|Auth", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Sign In With SplatterVault (SplatterVault)"))
+	static USvSplatterVaultSignInAsyncAction* SignInWithSplatterVault(UObject* WorldContextObject);
+
+	/** Stops waiting (the player backed out): On Failure fires with cancelled. Nothing changes once the node finished. */
+	UFUNCTION(BlueprintCallable, Category = "SplatterVault|Auth", meta = (DisplayName = "Cancel Sign In (SplatterVault)"))
+	void CancelSignIn();
+
+protected:
+	virtual void Start(FSplatterVaultClient& Client) override;
+	virtual void FailNow(const FSvError& Error) override;
+
+private:
+	TSharedPtr<FSvCancelHandle> Cancellation;
+};
+
 // ─── the player ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FSvProfilePin, const FSvPlayerProfile&, Profile, const FSvError&, Error);
@@ -150,7 +195,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "SplatterVault|Auth", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", AdvancedDisplay = "AppId", DisplayName = "Link Supabase (SplatterVault)"))
 	static USvProfileAsyncAction* LinkSupabase(UObject* WorldContextObject, const FString& AccessToken, const FString& AppId);
 
-	/** Unlinks xsolla, meta, steam, playfab, supabase or device (last_identity: the player's only way in). */
+	/** Unlinks xsolla, meta, steam, playfab, supabase, splattervault or device (last_identity: the player's only way in). */
 	UFUNCTION(BlueprintCallable, Category = "SplatterVault|Auth", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Unlink (SplatterVault)"))
 	static USvProfileAsyncAction* Unlink(UObject* WorldContextObject, const FString& Provider);
 

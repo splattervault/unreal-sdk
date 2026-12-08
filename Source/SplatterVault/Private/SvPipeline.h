@@ -49,6 +49,13 @@ struct FSvCall
 	/** Stop repeating once this long (seconds) has passed since the first send (a refresh's resend window). */
 	TOptional<double> RetryWindowSeconds;
 	bool bAllow304 = false;
+	/**
+	 * Hands a 4xx or 5xx answer to Done as a response (not an FSvError), for a caller that reads more of a refusal
+	 * than FSvError keeps (a Sign in with SplatterVault poll: slow_down names the new interval next to error and
+	 * message). It is then never sent again by the pipeline (use it with ESvRetry::Never). No answer, a redirect and a
+	 * 3xx are still errors.
+	 */
+	bool bAllowErrorAnswers = false;
 	TMap<FString, FString> Headers;
 	/** This call's timeout per send (default: the client's request timeout). */
 	TOptional<double> TimeoutSeconds;

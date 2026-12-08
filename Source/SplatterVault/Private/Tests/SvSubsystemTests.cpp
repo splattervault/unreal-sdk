@@ -80,6 +80,17 @@ bool FSvSubsystemTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("node made"), Node);
 	if (Node) Node->Activate();
 
+	// Sign In With SplatterVault cancelled before it starts: it ends at once (On Failure, cancelled) and sends nothing;
+	// Cancel after it finished changes nothing.
+	USvSplatterVaultSignInAsyncAction* SvNode = USvSplatterVaultSignInAsyncAction::SignInWithSplatterVault(GameInstance);
+	TestNotNull(TEXT("Sign In With SplatterVault node made"), SvNode);
+	if (SvNode)
+	{
+		SvNode->CancelSignIn();
+		SvNode->Activate();
+		SvNode->CancelSignIn();
+	}
+
 	TearDown();
 	TestFalse(TEXT("client dropped with the game instance"), Sv->IsConfigured());
 	return true;

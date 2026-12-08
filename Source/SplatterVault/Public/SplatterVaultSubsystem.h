@@ -23,7 +23,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSvPendingResumedEvent, const FSvRes
  * nodes in the SplatterVault category (Sign In As Guest, Get Catalog, Purchase, ...) and the events below. C++: call
  * GetClient() and use FSplatterVaultClient (Auth(), Data(), Store()), whose calls return TFuture<TSvResult<T>>.
  *
- * It never holds an API key: players sign in with a platform proof, an email account or a guest on the device.
+ * It never holds an API key: players sign in with a platform proof, an email account, their SplatterVault account or
+ * a guest on the device.
  */
 UCLASS()
 class SPLATTERVAULT_API USplatterVaultSubsystem : public UGameInstanceSubsystem
@@ -86,7 +87,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SplatterVault|Auth")
 	FSvSignedInPlayer GetPlayer() const;
 
-	/** How the player signed in: device, email, meta, steam, xsolla, playfab, supabase or studio; empty when nobody is. */
+	/** How the player signed in: device, email, splattervault, meta, steam, xsolla, playfab, supabase or studio; empty when nobody is. */
 	UFUNCTION(BlueprintPure, Category = "SplatterVault|Auth")
 	FString GetSignInMethod() const;
 

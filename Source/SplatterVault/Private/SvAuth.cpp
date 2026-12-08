@@ -235,6 +235,105 @@ namespace
 	{
 		return E.Status == 404 && (E.Code.IsEmpty() || E.Is(TEXT("not_found")));
 	}
+
+	// ─── refresh-token sign-ins (email, SplatterVault) ───────────────────────────────────────────────────────────
+
+	/** The sign-ins that come with a refresh token (renewed with POST /player-auth/refresh). */
+	bool IsRefreshMethod(const FString& Method)
+	{
+		return Method.Equals(SvProviders::Email, ESearchCase::CaseSensitive) || Method.Equals(SvProviders::SplatterVault, ESearchCase::CaseSensitive);
+	}
+
+	/** The token's first amr (how the player signed in), or empty. */
+	FString FirstAmr(const TSharedPtr<FJsonObject>& Claims)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Amr = nullptr;
+		if (Claims.IsValid() && Claims->TryGetArrayField(TEXT("amr"), Amr) && Amr && Amr->Num() > 0 && (*Amr)[0].IsValid() && (*Amr)[0]->Type == EJson::String)
+		{
+			return (*Amr)[0]->AsString();
+		}
+		return FString();
+	}
+
+	/**
+	 * How a refreshed sign-in was made: the new token's amr (the API keeps the method of the sign-in that started the
+	 * refresh token), email when it names no refresh-token method (an API that answers every refresh as email).
+	 */
+	FString RefreshedMethod(const FString& Token)
+	{
+		const FString Amr = FirstAmr(ReadClaims(Token));
+		return IsRefreshMethod(Amr) ? Amr : FString(SvProviders::Email);
+	}
+
+	// ─── Sign in with SplatterVault (device flow) ─────────────────────────────────────────────────────────────────
+
+	const TCHAR* ActivationPath = TEXT("/player-auth/splattervault/activation");
+	const TCHAR* ActivationPollPath = TEXT("/player-auth/splattervault/activation/poll");
+	/** RFC 8628: ask every 5 seconds unless the API names another interval; each slow_down adds 5. */
+	constexpr double DefaultPollInterval = 5.0;
+	constexpr double MinPollInterval = 1.0;
+	/** The API grows the interval up to a code's whole lifetime (600 s). */
+	constexpr double MaxPollInterval = 600.0;
+	constexpr double SlowDownStep = 5.0;
+	/** After polls without an answer (or 408, 429, 5xx) the wait doubles from the interval (at least 5 s) up to this. */
+	constexpr double MaxPollBackoff = 60.0;
+	constexpr double DefaultActivationLifetime = 600.0;
+	constexpr double MaxActivationLifetime = 3600.0;
+
+	/** The start answer: the device code (a secret: memory only, never logged) and what the player is shown. */
+	struct FActivationAnswer
+	{
+		FString DeviceCode;
+		FSvActivationCode Code;
+		double Interval = DefaultPollInterval;
+		double Lifetime = DefaultActivationLifetime;
+	};
+
+	bool ParseActivation(const FSvHttpResponse& R, FActivationAnswer& Out, FSvError& OutError)
+	{
+		const TSharedPtr<FJsonObject> J = SvJson::ParseObject(R.Body);
+		Out.DeviceCode = SvJson::GetString(J, TEXT("deviceCode"));
+		Out.Code.UserCode = SvJson::GetString(J, TEXT("userCode"));
+		Out.Code.VerificationUri = SvJson::GetString(J, TEXT("verificationUri"));
+		Out.Code.VerificationUriComplete = SvJson::GetString(J, TEXT("verificationUriComplete"));
+		double N = 0;
+		if (SvJson::GetNumber(J, TEXT("expiresIn"), N) && N > 0) Out.Lifetime = FMath::Min(N, MaxActivationLifetime);
+		if (SvJson::GetNumber(J, TEXT("interval"), N) && N >= 0) Out.Interval = FMath::Clamp(N, MinPollInterval, MaxPollInterval);
+		if (!J.IsValid() || Out.DeviceCode.IsEmpty() || Out.Code.UserCode.IsEmpty() || Out.Code.VerificationUri.IsEmpty())
+		{
+			OutError = FSvError(R.Status, SvErrorCodes::InvalidResponse, TEXT("The sign-in code answer could not be read."));
+			return false;
+		}
+		if (Out.Code.VerificationUriComplete.IsEmpty()) Out.Code.VerificationUriComplete = Out.Code.VerificationUri;
+		Out.Code.ExpiresIn = static_cast<int32>(Out.Lifetime + 0.5);
+		return true;
+	}
+
+	/** The interval a slow_down answer names: { error, message, interval } (or details.interval), else 0. */
+	double SlowDownInterval(const FString& Body)
+	{
+		const TSharedPtr<FJsonObject> J = SvJson::ParseObject(Body);
+		double N = 0;
+		if (SvJson::GetNumber(J, TEXT("interval"), N) && N > 0) return N;
+		if (SvJson::GetNumber(SvJson::GetObj(J, TEXT("details")), TEXT("interval"), N) && N > 0) return N;
+		return 0.0;
+	}
+
+	FSvError CancelledError()
+	{
+		return FSvError(0, SvErrorCodes::Cancelled, TEXT("The Sign in with SplatterVault was cancelled: nobody was signed in."));
+	}
+
+	FSvError FlowChangedError()
+	{
+		return FSvError(0, SvErrorCodes::SignInChanged,
+			TEXT("Another sign-in, a sign-out or an erase started while the player was approving: this Sign in with SplatterVault ended. Ask for a new code if it is still wanted."));
+	}
+
+	FSvError CodeRanOutError()
+	{
+		return FSvError(0, TEXT("expired_token"), TEXT("The code ran out before the player approved it. Ask for a new code."));
+	}
 }
 
 struct FSvSession
@@ -255,6 +354,26 @@ struct FSvSession
 	FString EndCode;
 };
 
+/** A Sign in with SplatterVault waiting for the player (FSvAuthOps::StartActivation). */
+struct FSvActivationFlow
+{
+	/** The API's device code: a secret, in memory only, never logged, forgotten when the flow ends. */
+	FString DeviceCode;
+	/** Seconds between two polls (the API's interval, plus 5 for each slow_down, or the longer one it names). */
+	double Interval = DefaultPollInterval;
+	/** Polls in a row without an answer (or 408, 429, 5xx): the wait doubles with each. */
+	int32 Unanswered = 0;
+	/** When the code runs out on this device's clocks, counted from when the start was sent. */
+	TOptional<FDateTime> ExpiresWall;
+	TOptional<double> ExpiresMono;
+	/** FSvAuthState::GameActions when the flow started: a later game sign-in, a sign-out or an erase ends the flow. */
+	uint64 GameActions = 0;
+	/** FSvAuthState::ActivationCount when it started: a newer flow ends this one. */
+	uint64 Id = 0;
+	bool bDone = false;
+	TSvCallback<FSvSignInResult> Done;
+};
+
 struct FSvAuthState
 {
 	double RenewLead = 120.0;
@@ -273,6 +392,12 @@ struct FSvAuthState
 	 * sign-in sets the session only while it holds: a later sign-in, a sign-out or an erase wins over it.
 	 */
 	uint64 SignInGeneration = 0;
+	/**
+	 * Bumped only by what the game itself does: a game sign-in, a sign-out, an erase. Never by a renewal, nor by a
+	 * session the API ended (a refused token): a Sign in with SplatterVault waiting for the player ends only when this
+	 * moves.
+	 */
+	uint64 GameActions = 0;
 	FString LastMethod;
 	FString DeadToken;
 	bool bDeviceRejected = false;
@@ -293,6 +418,10 @@ struct FSvAuthState
 	TSvSingleFlight<FSvSignInResult> GuestFlight;
 	/** Serializes everything that may make or replace this device's guest. */
 	FSvAsyncLock GuestLock;
+
+	/** Sign in with SplatterVault flows started so far (a newer one ends the one before), and the latest one. */
+	uint64 ActivationCount = 0;
+	TWeakPtr<FSvActivationFlow> Activation;
 
 	TFunction<TFuture<bool>(const FSvSignInRequired&)> Reauthenticate;
 };
@@ -486,7 +615,8 @@ struct FSvAuthOps
 
 	/**
 	 * The stored refresh token when it is THIS player's: the signed-in player's, or with no session the player of the
-	 * last sign-in when that was an email sign-in. Anything else is a leftover: never used, and deleted again.
+	 * last sign-in when that was a refresh-token sign-in (email or SplatterVault). Anything else is a leftover: never
+	 * used, and deleted again.
 	 */
 	static bool UsableRefreshToken(FSvAuth& A, const FSessionPtr& Sn, const FLastSignIn* Last, FString& OutToken, FSvError& OutError)
 	{
@@ -508,7 +638,7 @@ struct FSvAuthOps
 				if (!ReadLastSignIn(A, true, Read, OutError)) return false;
 				if (Read.IsSet()) L = &Read.GetValue();
 			}
-			Expected = L && SvSame(L->Method, SvProviders::Email) ? L->PlayerId : FString();
+			Expected = L && IsRefreshMethod(L->Method) ? L->PlayerId : FString();
 		}
 		if (!Expected.IsEmpty() && SvSame(Record->PlayerId, Expected))
 		{
@@ -799,7 +929,21 @@ struct FSvAuthOps
 	static uint64 BeginSignIn(FSvAuth& A)
 	{
 		++*S(A).Epoch;
-		return ++S(A).SignInGeneration;
+		++S(A).GameActions;
+		const uint64 Generation = ++S(A).SignInGeneration;
+		EndWaitingActivation(A);
+		return Generation;
+	}
+
+	/**
+	 * A game sign-in, a sign-out or an erase: the Sign in with SplatterVault waiting for the player (if any) ends now
+	 * with sign_in_changed, not at its next timer. An approval still on its way is then signed out on the server.
+	 */
+	static void EndWaitingActivation(FSvAuth& A)
+	{
+		const TSharedPtr<FSvActivationFlow> Flow = S(A).Activation.Pin();
+		S(A).Activation.Reset();
+		if (Flow.IsValid()) FinishFlow(Flow.ToSharedRef(), TSvResult<FSvSignInResult>::Fail(FlowChangedError()));
 	}
 
 	static bool StillHolds(FSvAuth& A, const FSentUnder& Under)
@@ -1024,7 +1168,8 @@ struct FSvAuthOps
 				if (!Answer.RefreshToken.IsEmpty()) SignOutQuietly(*Self, Answer.RefreshToken);
 				return Done(TSvResult<FSvVoid>::Fail(SignInChangedError()));
 			}
-			const TSvResult<FSvSignInResult> Accepted = Accept(*Self, Answer, SvProviders::Email, true, Started);
+			// The sign-in keeps its method (email or splattervault: the token's amr), so Restore and GetMethod stay right.
+			const TSvResult<FSvSignInResult> Accepted = Accept(*Self, Answer, RefreshedMethod(Answer.Token), true, Started);
 			if (Accepted.IsError()) return Done(TSvResult<FSvVoid>::Fail(Accepted.GetError()));
 			Done(TSvResult<FSvVoid>::Ok(FSvVoid()));
 		});
@@ -1195,11 +1340,13 @@ struct FSvAuthOps
 						if (!Current.IsValid()) return Done(TSvResult<FString>::Fail(FSvError(0, SvErrorCodes::NotSignedIn, FString())));
 						return Done(TSvResult<FString>::Ok(Current->Token));
 					}
-					if (R.IsError() && !((R.GetError().IsTransient() || R.GetError().Is(SvErrorCodes::StorageUnreadable)) && !IsExpired(*Self, Sn)))
+					if (R.IsError() && !((R.GetError().IsTransient() || R.GetError().Is(SvErrorCodes::StorageUnreadable) ||
+						R.GetError().Is(SvErrorCodes::SignInPaused)) && !IsExpired(*Self, Sn)))
 					{
 						return Done(R);
 					}
-					// Not renewed this time; the current token still works for a little while.
+					// Not renewed this time (no answer, unreadable storage, or renewals paused by the studio); the current
+					// token still works for a little while.
 					const FSessionPtr Latest = S(*Self).Session;
 					if (!Latest.IsValid()) return Done(TSvResult<FString>::Fail(FSvError(0, SvErrorCodes::NotSignedIn, FString())));
 					Done(TSvResult<FString>::Ok(Latest->Token));
@@ -1226,6 +1373,191 @@ struct FSvAuthOps
 				if (*S(*Self).Epoch != SentEpoch) return Done(TSvResult<FString>::Ok(CurrentFreshToken(*Self, UsedToken)));
 				S(*Self).AskGame.Run([Self, UsedToken](TSvCallback<FString> Cb) { AskGameCore(*Self, UsedToken, Cb); }, Done);
 			});
+	}
+
+	// ─── Sign in with SplatterVault (device flow) ────────────────────────────────────────────────────────────────
+
+	using FFlowRef = TSharedRef<FSvActivationFlow>;
+
+	/** A strong reference to the client while a timer's work runs (a continuation may drop the last one). */
+	static TSharedPtr<FSplatterVaultClient> PinClient(FSvAuth& A) { return SvPin(A.Owner); }
+
+	/** Ends a flow once: its device code is forgotten and its future completes. */
+	static void FinishFlow(const FFlowRef& Flow, const TSvResult<FSvSignInResult>& Result)
+	{
+		if (Flow->bDone) return;
+		Flow->bDone = true;
+		Flow->DeviceCode.Empty();
+		TSvCallback<FSvSignInResult> Done = MoveTemp(Flow->Done);
+		Flow->Done = nullptr;
+		if (Done) Done(Result);
+	}
+
+	/**
+	 * Still running and still wanted: no game sign-in, sign-out or erase, and no newer flow, since it started. A session
+	 * the API ended meanwhile (token_invalid, player_deleted) does not end it.
+	 */
+	static bool FlowHolds(FSvAuth& A, const FFlowRef& Flow)
+	{
+		return !Flow->bDone && S(A).GameActions == Flow->GameActions && S(A).ActivationCount == Flow->Id;
+	}
+
+	/**
+	 * Starts a Sign in with SplatterVault: asks for a code, hands it to OnCode, then polls until the player decided.
+	 * The auth epoch is NOT moved here: the player may take minutes, and the player signed in meanwhile keeps renewing.
+	 * It moves when the approved answer is taken (TakeApproved), like a game sign-in that starts at that moment.
+	 */
+	static void StartActivation(FSvAuth& A, TFunction<void(const FSvActivationCode&)> OnCode, const TSharedPtr<FSvCancelHandle>& Cancellation,
+		TSvCallback<FSvSignInResult> Done)
+	{
+		FSvAuthState& St = S(A);
+		FFlowRef Flow = MakeShared<FSvActivationFlow>();
+		Flow->Done = MoveTemp(Done);
+		Flow->GameActions = St.GameActions;
+		Flow->Id = ++St.ActivationCount;
+		// A newer Sign in with SplatterVault ends the one still waiting (its answer would be signed out anyway).
+		const TSharedPtr<FSvActivationFlow> Previous = St.Activation.Pin();
+		St.Activation = Flow;
+		if (Previous.IsValid()) FinishFlow(Previous.ToSharedRef(), TSvResult<FSvSignInResult>::Fail(FlowChangedError()));
+		if (Cancellation.IsValid())
+		{
+			const TWeakPtr<FSvActivationFlow> Weak = Flow;
+			Cancellation->OnCancel([Weak]()
+			{
+				const TSharedPtr<FSvActivationFlow> Pinned = Weak.Pin();
+				if (Pinned.IsValid()) FinishFlow(Pinned.ToSharedRef(), TSvResult<FSvSignInResult>::Fail(CancelledError()));
+			});
+		}
+		if (Flow->bDone) return;
+		const FStamp Started = Now(A);
+		FSvAuth* Self = &A;
+		// Never sent twice by the SDK (like an email code): the game can ask for a new code.
+		P(A).Send(FSvCall::Post(ActivationPath, SvJson::Write(GameBody(A)), ESvRetry::Never), FString(),
+			[Self, Flow, OnCode, Started](const TSvResult<FSvHttpResponse>& R)
+			{
+				// Cancelled (or replaced) while asking: there is nothing to poll.
+				if (Flow->bDone) return;
+				if (R.IsError()) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(R.GetError()));
+				FActivationAnswer Answer;
+				FSvError Err;
+				if (!ParseActivation(R.GetValue(), Answer, Err)) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(Err));
+				if (!FlowHolds(*Self, Flow)) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(FlowChangedError()));
+				Flow->DeviceCode = Answer.DeviceCode;
+				Flow->Interval = Answer.Interval;
+				Flow->ExpiresWall = Started.Wall + FTimespan::FromSeconds(Answer.Lifetime);
+				Flow->ExpiresMono = Started.Mono + Answer.Lifetime;
+				if (OnCode) OnCode(Answer.Code);
+				// OnCode may have cancelled the flow, or started another sign-in.
+				if (Flow->bDone) return;
+				SchedulePoll(*Self, Flow, Flow->Interval);
+			});
+	}
+
+	/**
+	 * Polls again after Wait seconds. No poll is sent when the wait would reach the code's end on this device (the API
+	 * could only answer slow_down): the flow then waits until that end and finishes with expired_token (status 0).
+	 */
+	static void SchedulePoll(FSvAuth& A, const FFlowRef& Flow, double Wait)
+	{
+		const double Left = Flow->ExpiresMono.IsSet() ? Flow->ExpiresMono.GetValue() - P(A).Mono() : Wait + 1.0;
+		const bool bRunsOut = Wait >= Left;
+		const double Seconds = bRunsOut ? FMath::Max(Left, 0.0) : FMath::Max(Wait, 0.0);
+		FSvAuth* Self = &A;
+		const TSharedRef<bool> Alive = P(A).GetAliveFlag();
+		P(A).Delay(Seconds, [Self, Alive, Flow, bRunsOut]()
+		{
+			// Shut down (the client may be gone) or ended meanwhile: the timer has nothing left to do.
+			if (!*Alive || Flow->bDone) return;
+			const TSharedPtr<FSplatterVaultClient> Pinned = PinClient(*Self);
+			if (bRunsOut || IsDue(*Self, Flow->ExpiresWall, Flow->ExpiresMono))
+			{
+				if (!FlowHolds(*Self, Flow)) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(FlowChangedError()));
+				return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(CodeRanOutError()));
+			}
+			Poll(*Self, Flow);
+		});
+	}
+
+	/**
+	 * Asks whether the player decided, by the polling rules every SplatterVault engine SDK shares:
+	 * - authorization_pending: ask again after the interval;
+	 * - slow_down: 5 seconds more for this and every later poll, or the longer interval the answer names;
+	 * - no answer, 408, 429 or 5xx: ask again after a wait that doubles with each such failure in a row (from the
+	 *   interval, at least 5 s: 10, 20, 40, then at most 60 s; never shorter than the interval, never sooner than
+	 *   Retry-After);
+	 * - the approved answer is taken; any other refusal (access_denied, expired_token...) ends the flow with it.
+	 */
+	static void Poll(FSvAuth& A, const FFlowRef& Flow)
+	{
+		if (!FlowHolds(A, Flow)) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(FlowChangedError()));
+		TSharedRef<FJsonObject> Body = GameBody(A);
+		Body->SetStringField(TEXT("deviceCode"), Flow->DeviceCode);
+		const FStamp Started = Now(A);
+		FSvAuth* Self = &A;
+		// Never re-sent by the pipeline: this loop decides when to ask again. Refusals come back as answers, so the
+		// interval a slow_down names (next to error and message) can be read.
+		FSvCall Call = FSvCall::Post(ActivationPollPath, SvJson::Write(Body), ESvRetry::Never);
+		Call.bAllowErrorAnswers = true;
+		P(A).Send(Call, FString(), [Self, Flow, Started](const TSvResult<FSvHttpResponse>& R)
+		{
+			if (R.IsOk() && R.GetValue().IsSuccess()) return TakeApproved(*Self, Flow, R.GetValue(), Started);
+			if (Flow->bDone) return;
+			FSvError E = R.IsError() ? R.GetError() : FSvPipeline::ErrorFromResponse(R.GetValue(), P(*Self).Now());
+			if (R.IsOk()) E.Attempts = 1;
+			double Wait = Flow->Interval;
+			if (E.Is(TEXT("authorization_pending")))
+			{
+				Flow->Unanswered = 0;
+			}
+			else if (E.Is(TEXT("slow_down")))
+			{
+				// RFC 8628: 5 seconds more for this and every later poll. The API names the interval it now expects (it
+				// also grew when an earlier slow_down got lost on the way): the longer of the two.
+				Flow->Unanswered = 0;
+				const double Named = R.IsOk() ? SlowDownInterval(R.GetValue().Body) : 0.0;
+				Flow->Interval = FMath::Clamp(FMath::Max(Flow->Interval + SlowDownStep, Named), MinPollInterval, MaxPollInterval);
+				Wait = Flow->Interval;
+			}
+			else if (E.IsTransient())
+			{
+				// The player may still approve: back off (RFC 8628 section 3.5). A lost answer of an APPROVED poll cannot
+				// be fetched again: the next poll then answers expired_token.
+				Flow->Unanswered = FMath::Min(Flow->Unanswered + 1, 4);
+				const double Backoff = FMath::Min(MaxPollBackoff, FMath::Max(Flow->Interval, DefaultPollInterval) * static_cast<double>(1 << Flow->Unanswered));
+				Wait = FMath::Max(Flow->Interval, Backoff);
+				if (E.HasRetryAfter) Wait = FMath::Max(Wait, (double)E.RetryAfterSeconds);
+			}
+			else
+			{
+				// access_denied (the player declined), expired_token (ran out, or already taken), or another refusal.
+				return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(E));
+			}
+			if (IsDue(*Self, Flow->ExpiresWall, Flow->ExpiresMono)) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(CodeRanOutError()));
+			SchedulePoll(*Self, Flow, Wait);
+		});
+	}
+
+	/**
+	 * The player approved: the answer is taken like an email sign-in (its refresh token saved with the player before
+	 * the token is used), unless the flow ended meanwhile (cancelled, replaced, another sign-in, a sign-out or an
+	 * erase): then nobody takes that player and its refresh token is signed out on the server.
+	 */
+	static void TakeApproved(FSvAuth& A, const FFlowRef& Flow, const FSvHttpResponse& Response, const FStamp& Started)
+	{
+		FSignInAnswer Answer;
+		FSvError Err;
+		if (!ParseSignIn(Response, Answer, Err)) return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(Err));
+		if (!FlowHolds(A, Flow))
+		{
+			if (!Answer.RefreshToken.IsEmpty()) SignOutQuietly(A, Answer.RefreshToken);
+			return FinishFlow(Flow, TSvResult<FSvSignInResult>::Fail(FlowChangedError()));
+		}
+		// Taken now: a new sign-in starts here, not when the code was shown. Renewals and restores still in flight are
+		// not used, nor is an earlier game sign-in still waiting for its answer. This flow is the latest one (it holds)
+		// and no longer waits, so BeginSignIn does not end it.
+		S(A).Activation.Reset();
+		BeginSignIn(A);
+		FinishFlow(Flow, Accept(A, Answer, SvProviders::SplatterVault, false, Started));
 	}
 
 	static TSharedRef<FJsonObject> MetaProof(const FString& UserId, const FString& Nonce, FSvError& OutError)
@@ -1273,6 +1605,9 @@ void FSvAuth::Abandon()
 	State->GuestFlight.Abandon(Gone);
 	State->AskGame.Abandon(Gone);
 	State->QuietRenew.Abandon(Gone);
+	// A Sign in with SplatterVault still waiting for the player ends now (its timer was removed with the others).
+	const TSharedPtr<FSvActivationFlow> Flow = State->Activation.Pin();
+	if (Flow.IsValid()) Ops::FinishFlow(Flow.ToSharedRef(), TSvResult<FSvSignInResult>::Fail(Gone));
 }
 
 void FSvAuth::Configure(double RenewLeadSeconds, double RefreshTimeoutSeconds)
@@ -1409,7 +1744,8 @@ TSvFuture<bool> FSvAuth::Restore()
 		if (!Ops::ReadLastSignIn(*Self, true, Last, Err)) return Done(TSvResult<bool>::Fail(Err));
 		// Nobody signed in here, or they signed out.
 		if (!Last.IsSet() || Last->Method.IsEmpty()) return Done(TSvResult<bool>::Ok(false));
-		if (SvSame(Last->Method, SvProviders::Email))
+		// An email or SplatterVault sign-in: its refresh token, when it is that player's.
+		if (IsRefreshMethod(Last->Method))
 		{
 			FString Refresh;
 			const FLastSignIn LastValue = Last.GetValue();
@@ -1646,7 +1982,7 @@ TSvFuture<FSvSignInResult> FSvAuth::Refresh()
 	if (!Ops::UsableRefreshToken(*this, State->Session, nullptr, Token, Err)) return SvFailed<FSvSignInResult>(Err);
 	if (Token.IsEmpty())
 	{
-		return SvFailed<FSvSignInResult>(FSvError(0, SvErrorCodes::InvalidState, TEXT("There is no email sign-in of this player to refresh on this device.")));
+		return SvFailed<FSvSignInResult>(FSvError(0, SvErrorCodes::InvalidState, TEXT("There is no email or SplatterVault sign-in of this player to refresh on this device.")));
 	}
 	FSvAuth* Self = this;
 	const FString Used = State->Session.IsValid() ? State->Session->Token : FString();
@@ -1678,7 +2014,9 @@ TSvFuture<FSvVoid> FSvAuth::SignOut(bool bForgetGuest)
 	Ops::DeleteRefreshToken(*this);
 	if (bForgetGuest) ForgetGuestOnDevice();
 	Ops::WriteLastSignIn(*this, FString(), FString());
+	++State->GameActions; // the game signed out: a Sign in with SplatterVault waiting meanwhile ends too (at once)
 	Ops::ClearSession(*this, true);
+	Ops::EndWaitingActivation(*this);
 	if (!Refresh.IsSet()) return SvAsync<FSvVoid>([](TSvCallback<FSvVoid> Done) { Done(TSvResult<FSvVoid>::Ok(FSvVoid())); });
 	TSharedRef<FJsonObject> Body = MakeShared<FJsonObject>();
 	Body->SetStringField(TEXT("refreshToken"), Refresh->Token);
@@ -1695,6 +2033,43 @@ TSvFuture<FSvVoid> FSvAuth::SignOut(bool bForgetGuest)
 			}
 			Done(TSvResult<FSvVoid>::Ok(FSvVoid()));
 		});
+	});
+}
+
+// ─── SplatterVault accounts ───────────────────────────────────────────────────────────────────────────────────────
+
+void FSvCancelHandle::Cancel()
+{
+	if (bCancelled) return;
+	bCancelled = true;
+	// A callback may complete a future whose continuation uses this handle again: run the list as it is now.
+	TArray<TFunction<void()>> Run = MoveTemp(Callbacks);
+	Callbacks.Reset();
+	for (TFunction<void()>& Then : Run)
+	{
+		if (Then) Then();
+	}
+}
+
+void FSvCancelHandle::OnCancel(TFunction<void()> Then)
+{
+	if (!Then) return;
+	if (bCancelled)
+	{
+		Then();
+		return;
+	}
+	Callbacks.Add(MoveTemp(Then));
+}
+
+TSvFuture<FSvSignInResult> FSvAuth::SignInWithSplatterVault(TFunction<void(const FSvActivationCode&)> OnCode, TSharedPtr<FSvCancelHandle> Cancellation)
+{
+	const TSharedPtr<FSplatterVaultClient> Pinned = SvPin(Owner);
+	if (Cancellation.IsValid() && Cancellation->IsCancelled()) return SvFailed<FSvSignInResult>(CancelledError());
+	FSvAuth* Self = this;
+	return SvAsync<FSvSignInResult>([Self, OnCode, Cancellation](TSvCallback<FSvSignInResult> Done)
+	{
+		Ops::StartActivation(*Self, OnCode, Cancellation, MoveTemp(Done));
 	});
 }
 
@@ -1837,7 +2212,12 @@ TSvFuture<FSvVoid> FSvAuth::EraseMe()
 			const Ops::FSessionPtr Current = Self->State->Session;
 			const bool bStillSignedIn = *Self->State->Epoch == Started || (Current.IsValid() && SvSame(Current->Player.Id, PlayerId));
 			Ops::ForgetErasedPlayer(*Self, PlayerId, bStillSignedIn);
-			if (bStillSignedIn) Ops::ClearSession(*Self, true);
+			if (bStillSignedIn)
+			{
+				++Self->State->GameActions; // the game erased this player: a Sign in with SplatterVault waiting meanwhile ends too
+				Ops::ClearSession(*Self, true);
+				Ops::EndWaitingActivation(*Self);
+			}
 			Done(TSvResult<FSvVoid>::Ok(FSvVoid()));
 		});
 	});
@@ -1887,10 +2267,11 @@ TSvFuture<FSvPlayerProfile> FSvAuth::Unlink(const FString& Provider)
 	if (Provider.IsEmpty()) return SvFailed<FSvPlayerProfile>(Invalid(TEXT("Provider is required.")));
 	if (SvSame(Provider, SvProviders::Email)) return SvFailed<FSvPlayerProfile>(Invalid(TEXT("Remove the email with RemoveEmail (it needs proof).")));
 	if (SvSame(Provider, SvProviders::Studio)) return SvFailed<FSvPlayerProfile>(Invalid(TEXT("Only your backend can remove the studio link.")));
-	const TCHAR* Unlinkable[] = {SvProviders::Xsolla, SvProviders::Meta, SvProviders::Steam, SvProviders::PlayFab, SvProviders::Supabase, SvProviders::Device};
+	const TCHAR* Unlinkable[] = {SvProviders::Xsolla, SvProviders::Meta, SvProviders::Steam, SvProviders::PlayFab, SvProviders::Supabase, SvProviders::Device,
+		SvProviders::SplatterVault};
 	bool bKnown = false;
 	for (const TCHAR* P : Unlinkable) bKnown |= SvSame(Provider, P);
-	if (!bKnown) return SvFailed<FSvPlayerProfile>(Invalid(TEXT("Provider is one of xsolla, meta, steam, playfab, supabase or device.")));
+	if (!bKnown) return SvFailed<FSvPlayerProfile>(Invalid(TEXT("Provider is one of xsolla, meta, steam, playfab, supabase, device or splattervault.")));
 	FSvAuth* Self = this;
 	const FString PlayerId = GetPlayerId();
 	return SvAsync<FSvPlayerProfile>([Self, Provider, PlayerId](TSvCallback<FSvPlayerProfile> Done)
@@ -1907,6 +2288,12 @@ TSvFuture<FSvPlayerProfile> FSvAuth::Unlink(const FString& Provider)
 			if (!ParseProfile(R.GetValue(), Answer, Err)) return Done(TSvResult<FSvPlayerProfile>::Fail(Err));
 			const FSvPlayerProfile Profile = Ops::Profile(*Self, Answer);
 			if (SvSame(Provider, SvProviders::Device)) Ops::ForgetDeviceIfOwnedBy(*Self, PlayerId);
+			// The API ended every SplatterVault sign-in of the player: this device's refresh token too, when it is one.
+			if (SvSame(Provider, SvProviders::SplatterVault) && !PlayerId.IsEmpty() && SvSame(Self->GetPlayerId(), PlayerId) &&
+				SvSame(Self->GetMethod(), SvProviders::SplatterVault))
+			{
+				Ops::DeleteRefreshToken(*Self);
+			}
 			Done(TSvResult<FSvPlayerProfile>::Ok(Profile));
 		});
 	});
@@ -1977,16 +2364,19 @@ TSvFuture<FSvPlayerProfile> FSvAuth::RemoveEmail(const FString& CurrentPassword,
 	if (!OldCode.IsEmpty()) Body->SetStringField(TEXT("oldCode"), OldCode);
 	const FString Json = SvJson::Write(Body);
 	FSvAuth* Self = this;
-	return SvAsync<FSvPlayerProfile>([Self, Json](TSvCallback<FSvPlayerProfile> Done)
+	const FString PlayerId = GetPlayerId();
+	return SvAsync<FSvPlayerProfile>([Self, Json, PlayerId](TSvCallback<FSvPlayerProfile> Done)
 	{
-		auto Finish = [Self, Done](const TSvResult<FSvHttpResponse>& R)
+		auto Finish = [Self, Done, PlayerId](const TSvResult<FSvHttpResponse>& R)
 		{
 			if (R.IsError()) return Done(TSvResult<FSvPlayerProfile>::Fail(R.GetError()));
 			FProfileAnswer Answer;
 			FSvError Err;
 			if (!ParseProfile(R.GetValue(), Answer, Err)) return Done(TSvResult<FSvPlayerProfile>::Fail(Err));
 			const FSvPlayerProfile Profile = Ops::Profile(*Self, Answer);
-			Ops::DeleteRefreshToken(*Self);
+			// The API ends every refresh-token sign-in of the player (email and SplatterVault), this device's too: its
+			// refresh token goes, while that player is still the one signed in here (another one keeps theirs).
+			if (!PlayerId.IsEmpty() && SvSame(Self->GetPlayerId(), PlayerId)) Ops::DeleteRefreshToken(*Self);
 			Done(TSvResult<FSvPlayerProfile>::Ok(Profile));
 		};
 		Self->SendAsPlayer(FSvCall::Post(TEXT("/player-auth/link/email/remove"), Json, ESvRetry::Never), [Self, Json, Finish](const TSvResult<FSvHttpResponse>& R)

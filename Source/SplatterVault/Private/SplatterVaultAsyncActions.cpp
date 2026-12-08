@@ -181,6 +181,36 @@ void USvSignInAsyncAction::FailNow(const FSvError& Error)
 	Fail<USvSignInAsyncAction, FSvSignInResult>(this, Error);
 }
 
+// ─── Sign in with SplatterVault ───────────────────────────────────────────────────────────────────────────────────
+
+USvSplatterVaultSignInAsyncAction* USvSplatterVaultSignInAsyncAction::SignInWithSplatterVault(UObject* WorldContextObject)
+{
+	USvSplatterVaultSignInAsyncAction* Action = NewObject<USvSplatterVaultSignInAsyncAction>();
+	Action->Init(WorldContextObject);
+	// Made now, so CancelSignIn works before the node activates too.
+	Action->Cancellation = MakeShared<FSvCancelHandle>();
+	return Action;
+}
+
+void USvSplatterVaultSignInAsyncAction::Start(FSplatterVaultClient& Client)
+{
+	TWeakObjectPtr<USvSplatterVaultSignInAsyncAction> Weak(this);
+	Bind(this, Client.Auth().SignInWithSplatterVault([Weak](const FSvActivationCode& Code)
+	{
+		if (USvSplatterVaultSignInAsyncAction* A = Weak.Get()) A->OnCodeReady.Broadcast(Code);
+	}, Cancellation));
+}
+
+void USvSplatterVaultSignInAsyncAction::CancelSignIn()
+{
+	if (Cancellation.IsValid()) Cancellation->Cancel();
+}
+
+void USvSplatterVaultSignInAsyncAction::FailNow(const FSvError& Error)
+{
+	Fail<USvSplatterVaultSignInAsyncAction, FSvSignInResult>(this, Error);
+}
+
 // ─── the player ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 namespace

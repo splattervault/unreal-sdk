@@ -166,7 +166,7 @@ void FSvPipeline::SendAttempt(TSharedRef<FAttempt> State)
 		// Keep the client alive while this answer is handled: a handler may release the last reference to it.
 		const TSharedPtr<void> Hold = PinOwner ? PinOwner() : nullptr;
 		if (Response.Failure == ESvTransportFailure::None && !Response.bRedirected &&
-			(Response.IsSuccess() || (State->Call.bAllow304 && Response.Status == 304)))
+			(Response.IsSuccess() || (State->Call.bAllow304 && Response.Status == 304) || (State->Call.bAllowErrorAnswers && Response.Status >= 400)))
 		{
 			State->Done(TSvResult<FSvHttpResponse>::Ok(Response));
 			return;

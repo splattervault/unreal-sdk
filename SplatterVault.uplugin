@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "0.1.0",
 	"FriendlyName": "SplatterVault",
-	"Description": "SplatterVault studio services for game clients: player sign-in and accounts (guest, email, Meta Quest, Steam, Xsolla, PlayFab, Supabase, studio tokens), player data and the in-game store. C++ and Blueprint.",
+	"Description": "SplatterVault studio services for game clients: player sign-in and accounts (guest, email, Sign in with SplatterVault, Meta Quest, Steam, Xsolla, PlayFab, Supabase, studio tokens), player data and the in-game store. C++ and Blueprint.",
 	"Category": "Online",
 	"CreatedBy": "SplatterVault",
 	"CreatedByURL": "https://splattervault.com",

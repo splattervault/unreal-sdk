@@ -49,7 +49,7 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Connection", AdvancedDisplay, meta = (ClampMin = "1", ClampMax = "6"))
 	int32 MaxAttempts = 3;
 
-	/** Sign the player back in at startup (email or guest sign-ins), and raise On Restore Finished. */
+	/** Sign the player back in at startup (email, SplatterVault or guest sign-ins), and raise On Restore Finished. */
 	UPROPERTY(Config, EditAnywhere, Category = "Behaviour")
 	bool bRestoreOnStartup = true;
 

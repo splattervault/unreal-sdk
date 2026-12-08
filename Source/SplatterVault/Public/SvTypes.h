@@ -117,7 +117,10 @@ enum class ESvSignInRequiredReason : uint8
 	TokenInvalid,
 	/** The player was erased. */
 	PlayerDeleted,
-	/** The email sign-in ended (password changed elsewhere, signed out, expired, game moved). */
+	/**
+	 * The email or SplatterVault sign-in ended (password changed elsewhere, signed out, expired, game moved, or the
+	 * player disconnected the game on the SplatterVault website).
+	 */
 	RefreshInvalid,
 	/** No guest has this device's secret any more (unlinked or erased). */
 	DeviceSecretRejected
@@ -175,7 +178,7 @@ struct SPLATTERVAULT_API FSvIdentity
 {
 	GENERATED_BODY()
 
-	/** xsolla, meta, steam, studio, playfab, supabase, email or device. */
+	/** xsolla, meta, steam, studio, playfab, supabase, email, device or splattervault. */
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Auth")
 	FString Provider;
 
@@ -303,6 +306,34 @@ struct SPLATTERVAULT_API FSvCodeSent
 	/** Wait this long before asking again (60). */
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Auth")
 	int32 ResendAfterSeconds = 0;
+};
+
+/**
+ * The code a Sign in with SplatterVault shows the player (FSvAuth::SignInWithSplatterVault, Blueprint On Code Ready).
+ * Show UserCode and VerificationUri, or a QR code of VerificationUriComplete: the player opens that page on a phone or
+ * a computer, signs in to SplatterVault and approves this game. The code is not a secret; it works once, for
+ * ExpiresIn seconds.
+ */
+USTRUCT(BlueprintType)
+struct SPLATTERVAULT_API FSvActivationCode
+{
+	GENERATED_BODY()
+
+	/** What the player types on the page, such as BCDF-GHJK. Show it as it is. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Auth")
+	FString UserCode;
+
+	/** The page where the player enters the code (https://splattervault.com/activate). */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Auth")
+	FString VerificationUri;
+
+	/** The same page with the code filled in: for a QR code or a link the player opens. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Auth")
+	FString VerificationUriComplete;
+
+	/** How long the code works, in seconds from when it was asked for (600). */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Auth")
+	int32 ExpiresIn = 0;
 };
 
 // ─── player data ──────────────────────────────────────────────────────────────────────────────────────────────────

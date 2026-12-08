@@ -2,9 +2,10 @@
 
 SplatterVault's studio services for Unreal Engine game clients, in C++ and Blueprint:
 
-- **Player sign-in and accounts**: guest (device), email code and password, Meta Quest, Steam, Xsolla, PlayFab,
-  Supabase, and tokens your own backend issues. Automatic token renewal, restore on the next launch, link / unlink,
-  email add / change / remove, password change, account erase.
+- **Player sign-in and accounts**: guest (device), email code and password, Sign in with SplatterVault (the player's
+  SplatterVault account, approved with a code on a phone or a computer), Meta Quest, Steam, Xsolla, PlayFab, Supabase,
+  and tokens your own backend issues. Automatic token renewal, restore on the next launch, link / unlink, email add /
+  change / remove, password change, account erase.
 - **Player data**: the player's own key/value store with `ifVersion` conflict checks, the read-only store your backend
   writes, and the game's public data (ETag-cached).
 - **Store**: catalog (ETag-cached), balances and items, purchases with virtual currency, consuming items, history,
@@ -16,8 +17,8 @@ paths for Mac, iOS and Linux (with an obfuscated token store, see [Security](#se
 built yet and the plugin does not list them.
 
 > **No API keys in a game.** This plugin never takes an organization API key. Players sign in with a platform proof,
-> an email account or a guest on the device; every request then carries that player's short-lived token. Your
-> organization key belongs on your servers only (use the SplatterVault server SDK there).
+> an email account, their SplatterVault account or a guest on the device; every request then carries that player's
+> short-lived token. Your organization key belongs on your servers only (use the SplatterVault server SDK there).
 
 ## Contents
 
@@ -60,7 +61,7 @@ Edit > Project Settings > Plugins > **SplatterVault**:
 | Base Url Override | Another API (a staging server or a local mock), `/rest` included. Empty: `https://splattervault.com/rest`. |
 | Allow Insecure Http For Development | Allows `http://` to a host that is not loopback (`127.0.0.1`, `::1`, `localhost` are always allowed). Ignored in Shipping builds. |
 | Request Timeout Seconds / Max Attempts | Per-request timeout (30 s) and sends per retryable request (3). |
-| Restore On Startup | Signs the player back in when the game starts (email and guest sign-ins). Raises **On Restore Finished**. |
+| Restore On Startup | Signs the player back in when the game starts (email, SplatterVault and guest sign-ins). Raises **On Restore Finished**. |
 | Resume Pending After Sign In | Off by default. When on, sends again the signed-in player's store changes that never got an answer, after every sign-in (see [Store](#store)). |
 | Exclude Secrets From Android Backup | On by default: keeps the SDK's Keystore-sealed files out of Android Auto Backup and device transfer (see [Security](#security-and-storage)). |
 | Enable In Editor | Starts the SDK in Play In Editor sessions. |
@@ -134,9 +135,9 @@ Blueprint: **Sign In As Guest (SplatterVault)**.
 ### Restore on the next launch
 
 With **Restore On Startup** on, the subsystem does this for you and raises **On Restore Finished (bSignedIn, Error)**.
-By hand: `Sv->Auth().Restore()` / **Restore Sign In (SplatterVault)**. It answers false after a platform sign-in
-(Meta, Steam...) or a sign-out: use **Get Last Sign In Method** to sign in with that platform again. Offline is an
-error (`Error.IsNetworkError()`), never "signed out".
+By hand: `Sv->Auth().Restore()` / **Restore Sign In (SplatterVault)**. It restores email, SplatterVault and guest
+sign-ins; it answers false after a platform sign-in (Meta, Steam...) or a sign-out: use **Get Last Sign In Method** to
+sign in with that platform again. Offline is an error (`Error.IsNetworkError()`), never "signed out".
 
 ### Email
 
@@ -151,6 +152,59 @@ itself (one refresh at a time, also when many requests run out together). Accoun
 `AddEmail` / `ChangeEmail`, `RequestEmailRemovalCode` + `RemoveEmail`, `ChangePassword`. Blueprint: **Request Email
 Code**, **Verify Email Code**, **Sign In With Password**, **Add Email**, **Change Email**, **Remove Email**, **Change
 Password**.
+
+### Sign in with SplatterVault
+
+Players with a SplatterVault account can sign in with it: the game shows a short code, the player opens the page the
+code names (splattervault.com/activate) on a phone or a computer, signs in there and approves your game. The game gets a
+player of its own for your studio (never the account's email or SplatterVault id; the display name only when the
+player shares it) and a refresh token: the sign-in renews itself and **Restore** brings it back on the next launch,
+like an email sign-in. Turn it on in the game console (Sign-in tab).
+
+```cpp
+TSharedRef<FSvCancelHandle> Cancel = MakeShared<FSvCancelHandle>();   // keep it for a "Cancel" button
+Sv->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)
+{
+    // Show Code.UserCode and Code.VerificationUri, or a QR code of Code.VerificationUriComplete.
+    // The code works for Code.ExpiresIn seconds (10 minutes).
+}, Cancel).Next([](const TSvResult<FSvSignInResult>& R)
+{
+    if (R.IsOk()) { /* signed in: Method splattervault, Renewable */ }
+    else if (R.GetError().Is(TEXT("access_denied"))) { /* the player declined */ }
+    else if (R.GetError().Is(TEXT("expired_token"))) { /* the code ran out: offer a new one */ }
+    else if (R.GetError().Is(SvErrorCodes::Cancelled)) { /* Cancel->Cancel() was called */ }
+});
+```
+
+- The SDK asks the API whether the player decided at the interval the API gives (5 s), and after a `slow_down` 5 s
+  more from then on (or the longer interval that answer names). Through a lost connection, 408, 429 or 5xx it keeps
+  asking after a wait that doubles with each such failure in a row (10, 20, 40, then at most 60 s; never shorter than
+  the interval, never sooner than Retry-After), until the code runs out. It sends no poll that would land at the
+  code's end (the API could only answer `slow_down`): the flow ends there with `expired_token` (status 0). The Unity
+  and Godot SDKs poll by the same rules. It never opens a browser: on Meta Quest that would leave the game, so show the
+  code and a QR code instead.
+- `Cancel->Cancel()` completes the future at once, also while a poll is on its way (an approval it brings is signed
+  out on the server).
+- The player signed in until then stays signed in (and keeps renewing) while the code is shown; the SplatterVault
+  player replaces them when the approval is taken. Another sign-in, a sign-out, an erase or a second
+  `SignInWithSplatterVault` started meanwhile ends the flow with `sign_in_changed` at once (also between two polls); an approval that arrives after that
+  is never used (its refresh token is signed out on the server). A session the API ends meanwhile (a refused token)
+  does not end the flow.
+- The code is kept in memory only, never stored or logged: after a restart, ask for a new one. The approved answer is
+  given once: if it is lost on the way (no connection at that moment), the next poll says `expired_token`; start over.
+- The player disconnects your game on the SplatterVault website (account settings). Its next renewal then fails with
+  `refresh_invalid` and **On Sign In Required** fires (reason Refresh Invalid). While the studio has Sign in with
+  SplatterVault switched off for the game, renewals answer 403 `sign_in_paused` (`SvErrorCodes::SignInPaused`): not
+  final. The refresh token is kept, nobody is signed out, the current token keeps working until it runs out (then
+  requests and `Restore` fail with `sign_in_paused`), and the same refresh token renews once it is switched back on.
+  Retry later. `Unlink(SvProviders::SplatterVault)`
+  removes the link from inside the game (refused with `last_identity` when it is the player's only way in): the API
+  ends every SplatterVault sign-in of the player, and the account's next sign-in makes a new player. When this device
+  is signed in with it, its refresh token is deleted at once; the player token lasts until it runs out. `RemoveEmail`
+  likewise ends every refresh-token sign-in of the player, SplatterVault ones too.
+
+Blueprint: **Sign In With SplatterVault (SplatterVault)** fires **On Code Ready** with the code to show, then **On
+Success** or **On Failure**; call **Cancel Sign In** on its **Async Task** pin.
 
 ### Xsolla, PlayFab, Supabase
 
@@ -347,22 +401,28 @@ ticket works once.
 `OutcomeUnknown` (the change may or may not have been applied: read again, or resume the store change),
 `IdempotencyKey` (store changes: the key to send it again with) and `Attempts` (how many times it was sent). SDK codes
 (status 0 unless noted): `network_error`, `timeout`, `not_signed_in`, `storage_unreadable`, `invalid_argument`,
-`invalid_state`, `invalid_response` (keeps the HTTP status), `not_configured`, `client_shutdown`, `player_changed`
+`cancelled` (an `FSvCancelHandle` cancelled the call), `sign_in_paused` (403 from the API, not status 0: renewals of a
+Sign in with SplatterVault are paused by the studio; not final, retry later), `expired_token` (a Sign in with SplatterVault code ran out on the
+device; the API's own is status 400), `invalid_state`, `invalid_response` (keeps the HTTP status), `not_configured`,
+`client_shutdown`, `player_changed`
 (a store change of another player: nothing sent), `sign_in_changed` (a renewal or restore answered after another
 sign-in, a sign-out or an erase: its answer was not used), `change_in_progress` (another request under an
 Idempotency-Key that is being sent right now: nothing sent), `redirect_refused` (keeps the 3xx status: see below). Codes you will meet often:
 `token_expired`, `proof_invalid`, `proof_replayed`, `identity_in_use`, `invalid_credentials`, `code_invalid`,
-`version_conflict`, `insufficient_funds`, `price_changed`, `already_owned`, `rate_limited`.
+`version_conflict`, `insufficient_funds`, `price_changed`, `already_owned`, `rate_limited`, and for Sign in with
+SplatterVault `access_denied`, `expired_token`, `provider_not_enabled`.
 
 The SDK sends a request again by itself only when that is safe: reads and store changes (same Idempotency-Key) after
 a transient failure (no answer, 408, 429, 500, 502, 503, 504; never another 4xx); data writes whose every op has
 `IfVersion` only after 408, 429 or 503 (see [Player data](#player-data)); and a refresh within the API's 30-second
 resend window. At most **Max Attempts** sends, with jittered exponential backoff (0.5 s doubling, at most 4 s). A `Retry-After` is always honoured; one longer than 10 s is not waited out: the error
-carries it for you to schedule. Sign-ins, email codes, account changes and the Meta purchase check are never repeated.
+carries it for you to schedule. Sign-ins, email codes, account changes and the Meta purchase check are never repeated
+(a Sign in with SplatterVault polls on its own schedule, never through these retries).
 
 ## Security and storage
 
-- The **player token** lives in memory only. Refresh tokens, the guest's device secret, the last sign-in method and
+- The **player token** lives in memory only, and so does a Sign in with SplatterVault's device code (never stored or
+  logged). Refresh tokens (email and SplatterVault sign-ins), the guest's device secret, the last sign-in method and
   pending store changes are kept in secure storage, sealed per value (file names are hashes; the value never appears
   in a log, an error or an event):
 
@@ -415,10 +475,15 @@ The plugin ships Unreal automation tests (Session Frontend > Automation, filter 
 
 - `SplatterVault.Unit.*` (no network): crypto vectors, request building, JSON round trips of every model,
   case-sensitive raw JSON, data ops, error mapping, retry/backoff on an injected clock, single-flight refresh,
-  re-authentication, guest flows, unreadable storage, idempotency and the pending queue, ETag caching, client
+  re-authentication, guest flows, Sign in with SplatterVault (polling, slow_down, back-off, Retry-After, no poll at
+  the code's end, decline, expiry, cancel, a newer flow or sign-in winning, a session the API ends not ending it, the
+  auth epoch moved when the approval is taken, renew and restore as splattervault, unlink and email removal,
+  renewals paused by the studio),
+  unreadable storage, idempotency and the pending queue, ETag caching, client
   options, storage (DPAPI and obfuscated) round trips, the subsystem in a standalone game instance.
 - `SplatterVault.Integration.*`: full flows against the SplatterVault API mock (guest → data → store → forced token
-  expiry → injected 503 + Retry-After → lost answers; email code → refresh → restore → password; every platform
+  expiry → injected 503 + Retry-After → lost answers; email code → refresh → restore → password; Sign in with
+  SplatterVault approved / declined / expired / cancelled, refreshed and restored as splattervault; every platform
   sign-in, studio token, Meta purchase sync, link / unlink, pending resume, erase; the quick start sample). Start the
   mock in [`tools/sdk-mock`](tools/sdk-mock/README.md) (Node 18+, fake test credentials, it never calls SplatterVault)
   and set `SV_MOCK_URL` (for example `http://127.0.0.1:8787/rest`); without it these tests pass with a warning and do
@@ -436,7 +501,7 @@ UnrealEditor-Cmd.exe C:\Path\Host.uproject -ExecCmds="Automation RunTests Splatt
 
 | Area | Nodes |
 |---|---|
-| Sign-in (async) | Sign In As Guest, Create Guest, Sign In With Device, Restore Sign In, Request Email Code, Verify Email Code, Sign In With Password, Sign In With Meta, Sign In With Steam, Sign In With Steam Ticket Bytes, Sign In With Xsolla, Sign In With PlayFab, Sign In With Supabase, Sign In With Studio Token, Refresh Sign In, Sign Out |
+| Sign-in (async) | Sign In As Guest, Create Guest, Sign In With Device, Restore Sign In, Request Email Code, Verify Email Code, Sign In With Password, Sign In With SplatterVault (On Code Ready; Cancel Sign In), Sign In With Meta, Sign In With Steam, Sign In With Steam Ticket Bytes, Sign In With Xsolla, Sign In With PlayFab, Sign In With Supabase, Sign In With Studio Token, Refresh Sign In, Sign Out |
 | Account (async) | Get Me, Link Meta / Steam / Steam Ticket Bytes / Xsolla / PlayFab / Supabase, Unlink, Request Link Email Code, Add Email, Change Email, Request Email Removal Code, Remove Email, Change Password, Erase Player |
 | Player data (async) | Get My Data, Write My Data, Get Game Data, Get Public Game Data |
 | Store (async) | Get Catalog, Get Holdings, Purchase, Consume Item, Consume Sku, Get Store History, Sync Meta Purchases, Resume Pending Store Changes |

@@ -21,6 +21,12 @@ namespace SvProviders
 	inline constexpr const TCHAR* Email = TEXT("email");
 	/** A guest on this device. */
 	inline constexpr const TCHAR* Device = TEXT("device");
+	/**
+	 * A SplatterVault account (Sign in with SplatterVault): the player approved this game on the SplatterVault website.
+	 * The game gets a player of its own (never the account's email or SplatterVault id) and, like an email sign-in, a
+	 * refresh token.
+	 */
+	inline constexpr const TCHAR* SplatterVault = TEXT("splattervault");
 }
 
 /** Error codes the SDK makes itself (FSvError::Status is 0 for all of them). */
@@ -64,4 +70,13 @@ namespace SvErrorCodes
 	 * was sent. OutcomeUnknown is set; wait for the first send, or ResumePending.
 	 */
 	inline constexpr const TCHAR* ChangeInProgress = TEXT("change_in_progress");
+	/** The game cancelled the call (FSvCancelHandle::Cancel) before it finished: nothing was signed in. */
+	inline constexpr const TCHAR* Cancelled = TEXT("cancelled");
+	/**
+	 * The API's answer (403) to renewing a SplatterVault sign-in while the game has Sign in with SplatterVault switched
+	 * off for now (Refresh, Restore, or a request whose token ran out). Not final: the sign-in and its refresh token
+	 * are kept, and the same refresh token renews again once the studio switches it back on. Try again later; only
+	 * refresh_invalid ends a sign-in.
+	 */
+	inline constexpr const TCHAR* SignInPaused = TEXT("sign_in_paused");
 }

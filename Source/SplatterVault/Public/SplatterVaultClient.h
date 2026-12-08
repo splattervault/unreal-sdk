@@ -93,14 +93,38 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FSvOnSignInRequired, const FSvSignInRequired
 DECLARE_MULTICAST_DELEGATE_OneParam(FSvOnStorageFailed, const FSvStorageFailure&);
 
 /**
+ * Cancels a call that waits on the player (FSvAuth::SignInWithSplatterVault): the SDK's futures cannot be cancelled
+ * themselves. Make one (MakeShared<FSvCancelHandle>()), pass it to the call, and call Cancel() on the game thread when
+ * the player backs out: the call's future completes at once with the error cancelled, and nothing is signed in. One
+ * handle may cancel several calls; Cancel() after a call finished changes nothing.
+ */
+class SPLATTERVAULT_API FSvCancelHandle
+{
+public:
+	/** Cancels every call made with this handle that is still running. */
+	void Cancel();
+
+	/** Cancel() was called. */
+	bool IsCancelled() const { return bCancelled; }
+
+	/** @internal Runs Then when Cancel() is called (at once when it already was). */
+	void OnCancel(TFunction<void()> Then);
+
+private:
+	bool bCancelled = false;
+	TArray<TFunction<void()>> Callbacks;
+};
+
+/**
  * Player sign-in and the player's account (the /rest/player-auth routes).
  *
- * Tokens. The player token (about an hour) lives in memory only (GetPlayerToken). The refresh token of an email
- * sign-in and a guest's device secret go to secure storage and are never handed out. Every player request carries
- * the token; when it runs out the SDK renews it by itself where it can: an email sign-in with its refresh token (one
- * refresh at a time; the new refresh token is saved before the new player token is used), a guest with this
- * device's secret. Other sign-ins (Meta, Steam, Xsolla, PlayFab, Supabase, your backend) need a fresh proof: the SDK
- * raises OnSignInRequired and, when SetReauthenticate was called, awaits it and sends the request again once.
+ * Tokens. The player token (about an hour) lives in memory only (GetPlayerToken). The refresh token of an email or
+ * SplatterVault sign-in and a guest's device secret go to secure storage and are never handed out. Every player
+ * request carries the token; when it runs out the SDK renews it by itself where it can: an email or SplatterVault
+ * sign-in with its refresh token (one refresh at a time; the new refresh token is saved before the new player token is
+ * used), a guest with this device's secret. Other sign-ins (Meta, Steam, Xsolla, PlayFab, Supabase, your backend) need
+ * a fresh proof: the SDK raises OnSignInRequired and, when SetReauthenticate was called, awaits it and sends the
+ * request again once.
  *
  * Expiry is measured on this device's clock: the token's lifetime (its exp minus its iat, else one hour) counted
  * from when the sign-in request was sent, so a device clock that is off by hours changes nothing.
@@ -169,12 +193,15 @@ public:
 	// ─── restore ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 	/**
-	 * Signs the player back in without asking them, the way they signed in last on this device: an email sign-in with
-	 * its stored refresh token, a guest with this device's secret. Never another player: after a Meta, Steam, Xsolla,
-	 * PlayFab, Supabase or studio sign-in, or a sign-out, this answers false even when a guest is stored (sign in with
-	 * that platform again: GetLastSignInMethod says which). False also when nothing is stored or the API refused it.
+	 * Signs the player back in without asking them, the way they signed in last on this device: an email or
+	 * SplatterVault sign-in with its stored refresh token, a guest with this device's secret. Never another player:
+	 * after a Meta, Steam, Xsolla, PlayFab, Supabase or studio sign-in, or a sign-out, this answers false even when a
+	 * guest is stored (sign in with that platform again: GetLastSignInMethod says which). False also when nothing is
+	 * stored or the API refused it.
 	 * A network failure is an error (IsNetworkError), and unreadable storage is storage_unreadable, so "offline" or
-	 * "storage locked" is never "signed out".
+	 * "storage locked" is never "signed out". A SplatterVault sign-in while the game has Sign in with SplatterVault
+	 * switched off is sign_in_paused (SvErrorCodes::SignInPaused): its refresh token is kept, and a later Restore signs
+	 * it in once the studio switches it back on.
 	 */
 	TSvFuture<bool> Restore();
 
@@ -238,14 +265,50 @@ public:
 	/** Signs in with an email and password. A wrong pair is always invalid_credentials. */
 	TSvFuture<FSvSignInResult> SignInWithPassword(const FString& Email, const FString& Password);
 
-	/** Renews an email sign-in now with its refresh token (the SDK also does this by itself). refresh_invalid when it ended. */
+	/**
+	 * Renews an email or SplatterVault sign-in now with its refresh token (the SDK also does this by itself).
+	 * refresh_invalid when it ended; sign_in_paused (403, SvErrorCodes::SignInPaused) while the game has Sign in with
+	 * SplatterVault switched off, which is not final (nothing is dropped: try again later).
+	 */
 	TSvFuture<FSvSignInResult> Refresh();
 
 	/**
-	 * Signs out on this device: ends the email sign-in (its refresh token) and forgets the player token. The next
-	 * Restore answers false. The guest secret stays unless bForgetGuest: it is the guest's only way back in.
+	 * Signs out on this device: ends the email or SplatterVault sign-in (its refresh token) and forgets the player
+	 * token. The next Restore answers false. The guest secret stays unless bForgetGuest: it is the guest's only way
+	 * back in.
 	 */
 	TSvFuture<FSvVoid> SignOut(bool bForgetGuest = false);
+
+	// ─── SplatterVault accounts ──────────────────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Sign in with SplatterVault: the player approves this game with their SplatterVault account on another screen
+	 * (a device sign-in). The SDK asks the API for a code and hands it to OnCode on the game thread: show the player
+	 * Code.UserCode and Code.VerificationUri, or a QR code of Code.VerificationUriComplete (on a headset, opening a
+	 * browser leaves the game). The player opens that page on a phone or a computer, signs in to SplatterVault and
+	 * approves. Meanwhile the SDK asks the API whether the player decided, by the polling rules every SplatterVault
+	 * engine SDK shares: every 5 seconds (or the API's interval); after slow_down 5 seconds more from then on, or the
+	 * longer interval the answer names; after no answer, 408, 429 or 5xx a wait that doubles with each such failure in
+	 * a row (10, 20, 40, then at most 60 s; never shorter than the interval, never sooner than Retry-After); and no poll
+	 * that would land at the code's end (it could only be answered slow_down). The future completes when it knows:
+	 *
+	 * - Signed in: like an email sign-in (Method splattervault, renewable: the refresh token is kept in secure storage
+	 *   with its player, and Restore signs the player back in on the next launch). The game gets a player of its own,
+	 *   never the account's email or SplatterVault id. The player signed in until then stays signed in (and renewed)
+	 *   while the code is shown; the new player replaces them only when the approval is taken.
+	 * - access_denied: the player declined. expired_token: the code ran out (10 minutes) before the player approved, or
+	 *   its answer was already taken: ask for a new code (status 0 when the SDK stopped at the code's end).
+	 * - cancelled: Cancellation->Cancel() was called (at once, also while a poll is on its way: an approval it brings
+	 *   is signed out on the server). sign_in_changed, at once: another sign-in, a sign-out, an erase or another
+	 *   SignInWithSplatterVault started after this one (a session the API ends meanwhile does not end it).
+	 * - Other refusals end it too (provider_not_enabled when Sign in with SplatterVault is off for the game,
+	 *   game_not_found, rate_limited...); no answer, 408, 429 or 5xx while waiting does not (the SDK asks again later).
+	 *
+	 * The code is kept in memory only, never stored or logged: after a restart, ask for a new one. The start of the
+	 * flow is never sent twice by the SDK.
+	 */
+	TSvFuture<FSvSignInResult> SignInWithSplatterVault(TFunction<void(const FSvActivationCode&)> OnCode,
+		TSharedPtr<FSvCancelHandle> Cancellation = nullptr);
 
 	// ─── guests ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -292,9 +355,12 @@ public:
 	TSvFuture<FSvPlayerProfile> LinkSupabase(const FString& AccessToken, const FString& AppId = FString());
 
 	/**
-	 * Unlinks a way to sign in: xsolla, meta, steam, playfab, supabase or device (unlinking the device also forgets
-	 * its secret here, when it is this player's). The email has its own call (RemoveEmail); the studio link cannot be
-	 * removed by the player. Refused (last_identity) for the player's only way in.
+	 * Unlinks a way to sign in: xsolla, meta, steam, playfab, supabase, splattervault or device. Unlinking the device
+	 * also forgets its secret here, when it is this player's. Unlinking splattervault ends every SplatterVault sign-in of
+	 * the player (the API's rule; the account's next sign-in makes a new player): when this device's sign-in is one, its
+	 * refresh token is deleted here too, so it lasts until its player token runs out. The email has its own call
+	 * (RemoveEmail); the studio link cannot be removed by the player. Refused (last_identity) for the player's only way
+	 * in.
 	 */
 	TSvFuture<FSvPlayerProfile> Unlink(const FString& Provider);
 
@@ -316,7 +382,8 @@ public:
 
 	/**
 	 * Removes the email (and its password): CurrentPassword, or for an account without a password OldCode from
-	 * RequestEmailRemovalCode. Every email sign-in of the player ends, this device's too. Sent as POST
+	 * RequestEmailRemovalCode. The API ends every refresh-token sign-in of the player (email and SplatterVault), this
+	 * device's too: its refresh token is deleted here. Sent as POST
 	 * /player-auth/link/email/remove; an API without that route (404) gets the older DELETE /player-auth/link/email once.
 	 */
 	TSvFuture<FSvPlayerProfile> RemoveEmail(const FString& CurrentPassword = FString(), const FString& OldCode = FString());

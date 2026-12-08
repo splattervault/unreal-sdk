@@ -3,6 +3,52 @@
 All notable changes to the SplatterVault Unreal Engine plugin. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Sign in with SplatterVault** (device flow): `FSvAuth::SignInWithSplatterVault(OnCode, Cancellation)` asks the API
+  for a code (`POST /player-auth/splattervault/activation`), hands the game an `FSvActivationCode` (`UserCode`,
+  `VerificationUri`, `VerificationUriComplete`, `ExpiresIn`) to show, then polls
+  (`POST /player-auth/splattervault/activation/poll`) until the player decides or the code runs out, by the polling
+  rules shared with the Unity and Godot SDKs: the API's interval (5 s); after `slow_down` 5 s more from then on, or the
+  longer interval the answer names; after no answer, 408, 429 or 5xx a wait that doubles with each failure in a row
+  (10, 20, 40, then at most 60 s; never shorter than the interval, never sooner than Retry-After); and no poll that
+  would land at the code's end (it could only be answered `slow_down`).
+  The approved answer is taken like an email sign-in: method `splattervault` (`SvProviders::SplatterVault`), the
+  refresh token saved with its player before the token is used, renewable, restored on the next launch. It ends with
+  the API's `access_denied` or `expired_token`, `expired_token` (status 0) when the code ran out on the device,
+  `cancelled` (new `FSvCancelHandle` and `SvErrorCodes::Cancelled`; at once, also while a poll is on its way), or
+  `sign_in_changed` at once when another sign-in, a sign-out, an erase or a newer Sign in with SplatterVault starts
+  meanwhile, also between two polls (an approval that arrives after that is signed out on the server). A session the API ends while the code is shown
+  (a refused token) does not end the flow. The device code stays in memory only. The auth epoch moves when the approval is taken,
+  not when the code is shown, so the player signed in meanwhile keeps renewing.
+- Blueprint: **Sign In With SplatterVault (SplatterVault)** with an **On Code Ready** pin, and **Cancel Sign In** on its
+  **Async Task** pin.
+- `sign_in_paused` (`SvErrorCodes::SignInPaused`, 403): the API's answer to renewing a SplatterVault sign-in while the
+  studio has Sign in with SplatterVault switched off. Not final: `Refresh` and `Restore` answer it and keep the refresh
+  token, a request made before the token runs out still goes through with it, nobody is signed out and On Sign In
+  Required does not fire; the same refresh token renews once it is switched back on. Only `refresh_invalid` ends a
+  sign-in.
+- The bundled API mock (0.2.2, the same files as the other SDKs'): the activation, poll and authorization-code (PKCE) routes with pending, slow_down,
+  declined and expired answers, `/__mock/activation/approve|deny|expire`, `/__mock/authorize`,
+  `/__mock/splattervault/disconnect`, `--activation-interval` / `--activation-ttl` (and `activationInterval` in
+  `/__mock/config`; `providers.splattervault` false / true pauses and resumes renewals: 403 `sign_in_paused`, the
+  sign-in kept); refresh tokens keep the method of the sign-in that made them; it answers as the API's code does (a declined code says so first, `slow_down` also for an approved code and without moving the poll clock, an approval that can no longer sign in is declined, the code exchange wants exactly the redirect URI the code was made for), and a disconnect, an unlink of `splattervault` or an erase end what the account gave the player. It also gains
+  the 0.1.1 region areas (`GET /regions/areas`), and its `studio-api.json` is the API's generated description.
+
+### Changed
+
+- Refresh-token sign-ins are no longer email-only: a refresh keeps the method its new token names (email or
+  splattervault), Restore renews either, and with nobody signed in a stored refresh token is trusted for the last
+  sign-in of either method. Email and guest behaviour is unchanged.
+- `Unlink` accepts `SvProviders::SplatterVault` (as the API does; it refuses only the player's last way in): the API
+  ends every SplatterVault sign-in of the player, and when this device is signed in with it the SDK deletes its refresh
+  token at once.
+- `RemoveEmail` deletes the stored refresh token whatever the sign-in method (the API ends every refresh-token sign-in
+  of the player when the email goes, SplatterVault ones included), while that player is still the one signed in: a
+  player who signed in during the request keeps theirs.
+
 ## [0.1.0] - 2026-11-15 (preview)
 
 First preview, for Unreal Engine 5.3 and newer.

@@ -554,6 +554,126 @@ bool FSvIntegrationEmailTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// ─── Sign in with SplatterVault: approve, refresh by its method, restore, decline, expire, cancel ────────────────
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvIntegrationSplatterVaultTest, "SplatterVault.Integration.SplatterVaultSignIn", SV_TEST_FLAGS)
+bool FSvIntegrationSplatterVaultTest::RunTest(const FString& Parameters)
+{
+	if (SkipWithoutMock(this)) return true;
+	FAutomationTestBase* T = this;
+	TSharedRef<FFlowState> S = MakeShared<FFlowState>();
+	S->Store = MakeShared<FSvMemorySecureStore>();
+	S->Client = MockClient(S->Store, S->Logs);
+	TSharedRef<FSteps> Steps = MakeShared<FSteps>(this);
+	const FString Account = TEXT("ue-") + FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12).ToLower();
+
+	Steps->Add(TEXT("short poll interval on the mock (1 s)"), [T](FSteps::FNext Next)
+	{
+		Control(TEXT("POST"), TEXT("/__mock/config"), TEXT("{\"activationInterval\":1}"), [T, Next](int32 Status, TSharedPtr<FJsonObject>)
+		{
+			Next(T->TestTrue(TEXT("mock configured"), Status == 200));
+		});
+	});
+	Steps->Add(TEXT("sign in with SplatterVault (the player approves on the website)"), [T, S, Account](FSteps::FNext Next)
+	{
+		TSharedRef<int32> Shown = MakeShared<int32>(0);
+		S->Client->Auth().SignInWithSplatterVault([T, Account, Shown](const FSvActivationCode& Code)
+		{
+			++(*Shown);
+			T->TestTrue(TEXT("code to show"), !Code.UserCode.IsEmpty() && Code.VerificationUri.StartsWith(TEXT("https://")) &&
+				Code.VerificationUriComplete.Contains(Code.UserCode) && Code.ExpiresIn > 0);
+			Control(TEXT("POST"), TEXT("/__mock/activation/approve"),
+				FString::Printf(TEXT("{\"userCode\":\"%s\",\"accountId\":\"%s\",\"displayName\":\"SV Tester\"}"), *Code.UserCode, *Account),
+				[T](int32 Status, TSharedPtr<FJsonObject>) { T->TestTrue(TEXT("approved on the website"), Status == 200); });
+		}).Next([T, S, Shown, Next](const TSvResult<FSvSignInResult>& R)
+		{
+			if (!Ok(T, TEXT("SignInWithSplatterVault"), R)) return Next(false);
+			T->TestEqual(TEXT("one code shown"), *Shown, 1);
+			T->TestEqual(TEXT("method splattervault"), R.GetValue().Method, FString(SvProviders::SplatterVault));
+			T->TestTrue(TEXT("renewable (refresh token stored)"), R.GetValue().Renewable && R.GetValue().SavedToDevice);
+			T->TestEqual(TEXT("display name shared"), R.GetValue().Player.DisplayName, FString(TEXT("SV Tester")));
+			S->PlayerId = R.GetValue().Player.Id;
+			Next(true);
+		});
+	});
+	Steps->Add(TEXT("forced expiry: renewed by refresh, still a SplatterVault sign-in"), [T, S](FSteps::FNext Next)
+	{
+		LastSeq([T, S, Next](int64 Seq)
+		{
+			S->Seq = Seq;
+			Control(TEXT("POST"), TEXT("/__mock/expire-tokens"), TEXT("{}"), [T, S, Next](int32, TSharedPtr<FJsonObject>)
+			{
+				S->Client->Auth().GetMe().Next([T, S, Next](const TSvResult<FSvPlayerProfile>& R)
+				{
+					if (!Ok(T, TEXT("GetMe after expiry"), R)) return Next(false);
+					T->TestTrue(TEXT("splattervault identity"), R.GetValue().HasIdentity(SvProviders::SplatterVault));
+					T->TestEqual(TEXT("still splattervault"), S->Client->Auth().GetMethod(), FString(SvProviders::SplatterVault));
+					RequestsSince(S->Seq, TEXT("/player-auth/refresh"), [T, Next](TArray<TSharedPtr<FJsonObject>> Requests)
+					{
+						T->TestEqual(TEXT("one refresh"), Requests.Num(), 1);
+						Next(true);
+					});
+				});
+			});
+		});
+	});
+	Steps->Add(TEXT("next launch restores the SplatterVault sign-in"), [T, S](FSteps::FNext Next)
+	{
+		S->Second = MockClient(S->Store, S->Logs);
+		S->Second->Auth().Restore().Next([T, S, Next](const TSvResult<bool>& R)
+		{
+			if (!Ok(T, TEXT("Restore (splattervault)"), R)) return Next(false);
+			T->TestTrue(TEXT("restored"), R.GetValue());
+			T->TestEqual(TEXT("same player"), S->Second->Auth().GetPlayerId(), S->PlayerId);
+			T->TestEqual(TEXT("as splattervault"), S->Second->Auth().GetMethod(), FString(SvProviders::SplatterVault));
+			Next(R.GetValue());
+		});
+	});
+	Steps->Add(TEXT("the player declines: the signed-in player stays"), [T, S](FSteps::FNext Next)
+	{
+		S->Second->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)
+		{
+			Control(TEXT("POST"), TEXT("/__mock/activation/deny"), FString::Printf(TEXT("{\"userCode\":\"%s\"}"), *Code.UserCode), [](int32, TSharedPtr<FJsonObject>) {});
+		}).Next([T, S, Next](const TSvResult<FSvSignInResult>& R)
+		{
+			T->TestTrue(TEXT("access_denied"), R.IsError() && R.GetError().Is(TEXT("access_denied")));
+			T->TestEqual(TEXT("still the same player"), S->Second->Auth().GetPlayerId(), S->PlayerId);
+			Next(true);
+		});
+	});
+	Steps->Add(TEXT("the code runs out"), [T, S](FSteps::FNext Next)
+	{
+		S->Second->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)
+		{
+			Control(TEXT("POST"), TEXT("/__mock/activation/expire"), FString::Printf(TEXT("{\"userCode\":\"%s\"}"), *Code.UserCode), [](int32, TSharedPtr<FJsonObject>) {});
+		}).Next([T, Next](const TSvResult<FSvSignInResult>& R)
+		{
+			T->TestTrue(TEXT("expired_token"), R.IsError() && R.GetError().Is(TEXT("expired_token")));
+			Next(true);
+		});
+	});
+	Steps->Add(TEXT("cancel while the code is shown"), [T, S](FSteps::FNext Next)
+	{
+		TSharedRef<FSvCancelHandle> Cancel = MakeShared<FSvCancelHandle>();
+		S->Second->Auth().SignInWithSplatterVault([Cancel](const FSvActivationCode&) { Cancel->Cancel(); }, Cancel).Next(
+			[T, S, Next](const TSvResult<FSvSignInResult>& R)
+			{
+				T->TestTrue(TEXT("cancelled"), R.IsError() && R.GetError().Is(SvErrorCodes::Cancelled));
+				T->TestEqual(TEXT("still the same player"), S->Second->Auth().GetPlayerId(), S->PlayerId);
+				Next(true);
+			});
+	});
+	Steps->Add(TEXT("no device code in the SDK's logs; default poll interval again"), [T, S](FSteps::FNext Next)
+	{
+		T->TestFalse(TEXT("no device code logged"), S->Logs->ContainsByPredicate([](const FString& Line) { return Line.Contains(TEXT("svdc1_")); }));
+		Control(TEXT("POST"), TEXT("/__mock/config"), TEXT("{\"activationInterval\":5}"), [Next](int32, TSharedPtr<FJsonObject>) { Next(true); });
+	});
+
+	Steps->Start();
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitForSteps(Steps, this, 120.0));
+	return true;
+}
+
 // ─── platform sign-ins, studio token, Meta purchase sync, link / unlink, pending resume ───────────────────────────
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvIntegrationPlatformsTest, "SplatterVault.Integration.PlatformsAndPending", SV_TEST_FLAGS)
