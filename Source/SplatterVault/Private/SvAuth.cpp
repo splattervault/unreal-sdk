@@ -2038,30 +2038,6 @@ TSvFuture<FSvVoid> FSvAuth::SignOut(bool bForgetGuest)
 
 // ─── SplatterVault accounts ───────────────────────────────────────────────────────────────────────────────────────
 
-void FSvCancelHandle::Cancel()
-{
-	if (bCancelled) return;
-	bCancelled = true;
-	// A callback may complete a future whose continuation uses this handle again: run the list as it is now.
-	TArray<TFunction<void()>> Run = MoveTemp(Callbacks);
-	Callbacks.Reset();
-	for (TFunction<void()>& Then : Run)
-	{
-		if (Then) Then();
-	}
-}
-
-void FSvCancelHandle::OnCancel(TFunction<void()> Then)
-{
-	if (!Then) return;
-	if (bCancelled)
-	{
-		Then();
-		return;
-	}
-	Callbacks.Add(MoveTemp(Then));
-}
-
 TSvFuture<FSvSignInResult> FSvAuth::SignInWithSplatterVault(TFunction<void(const FSvActivationCode&)> OnCode, TSharedPtr<FSvCancelHandle> Cancellation)
 {
 	const TSharedPtr<FSplatterVaultClient> Pinned = SvPin(Owner);

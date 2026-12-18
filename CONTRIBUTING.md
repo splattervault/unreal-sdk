@@ -49,6 +49,21 @@ change, in a host project (any C++ or Blueprint project on Unreal Engine 5.3 or 
 
    Every test must pass with no errors. Stop the mock when you are done.
 
+### The server module
+
+`Source/SplatterVaultServer` (the organization-key client) needs Unreal Engine 5.5 or newer and builds for the Server
+and Editor targets only; on 5.3 and 5.4 it compiles empty. Its tests are `SplatterVault.Server.Unit.*` (no network)
+and its integration tests, which use the same mock; run them with the same command and the filter
+`SplatterVault.Server`. Every server `.cpp` and header is wrapped in `#if SV_SERVER_ENGINE_SUPPORTED`, and its tests in
+`WITH_DEV_AUTOMATION_TESTS`; keep new files the same way. `Docs/Samples/SvServerQuickStartSample.inl` is compiled by
+`SplatterVault.Server.Unit.QuickStartSampleCompiles`, so keep it building. The key never goes in a log line, an error,
+`ToString`, an `.ini` file or a doc: use placeholders such as `sv_org_xxx`.
+
+**Linux check.** Linux is not built by the editor test run. To compile-check the Server target code for Linux, make a
+test-only copy of the plugin in the host project with `Game` added to the keyed module's `TargetAllowList`, and build
+the host as `<Host> Linux Development` (the Linux toolchain, UE 5.8 was used). Do not commit that copy's edit: a
+shipped plugin keeps `["Server","Editor"]`.
+
 The integration tests also compile and run the quick start sample in `Docs/Samples/SvQuickStartSample.inl`, so keep
 it building.
 

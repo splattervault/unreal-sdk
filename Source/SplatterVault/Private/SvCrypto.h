@@ -11,6 +11,9 @@ namespace SvCrypto
 	TArray<uint8> Sha256(const uint8* Data, int64 Length);
 	TArray<uint8> Sha256(const TArray<uint8>& Data);
 
+	/** SHA-512 of Data (64 bytes into Out). Data may be null when Len is 0. */
+	void Sha512(const uint8* Data, int64 Len, uint8 Out[64]);
+
 	/** HMAC-SHA256 (RFC 2104). */
 	TArray<uint8> HmacSha256(const TArray<uint8>& Key, const uint8* Data, int64 Length);
 	TArray<uint8> HmacSha256(const TArray<uint8>& Key, const TArray<uint8>& Data);

@@ -4,6 +4,30 @@
 
 #include "CoreMinimal.h"
 
+/**
+ * Cancels a call: the SDK's futures cannot be cancelled themselves. Make one (MakeShared<FSvCancelHandle>()), pass it to
+ * the call (FSvAuth::SignInWithSplatterVault's Cancellation, or FSvRequestOptions::Cancel on a keyed call), and call
+ * Cancel() on the game thread: the call's future completes at once with the error cancelled (player calls) or aborted
+ * (keyed calls), the request in flight is aborted, and nothing is signed in. One handle may cancel several calls;
+ * Cancel() after a call finished changes nothing.
+ */
+class SPLATTERVAULT_API FSvCancelHandle
+{
+public:
+	/** Cancels every call made with this handle that is still running. */
+	void Cancel();
+
+	/** Cancel() was called. */
+	bool IsCancelled() const { return bCancelled; }
+
+	/** @internal Runs Then when Cancel() is called (at once when it already was). */
+	void OnCancel(TFunction<void()> Then);
+
+private:
+	bool bCancelled = false;
+	TArray<TFunction<void()>> Callbacks;
+};
+
 /** One HTTP request, as the SDK hands it to an ISvHttpTransport. Body is JSON text (or empty for none). */
 struct SPLATTERVAULT_API FSvHttpRequest
 {
@@ -14,6 +38,8 @@ struct SPLATTERVAULT_API FSvHttpRequest
 	FString Body;
 	/** Seconds this send may take. */
 	double TimeoutSeconds = 30.0;
+	/** Optional: Cancel() aborts the request in flight; its completion then carries bCancelled. The player pipeline leaves it unset. */
+	TSharedPtr<FSvCancelHandle> Cancel;
 };
 
 /** How a request ended without an HTTP answer. */
@@ -38,6 +64,8 @@ struct SPLATTERVAULT_API FSvHttpResponse
 	 * Authorization header to another host, but a 307/308 re-sends the request body there. Detected on UE 5.5+.
 	 */
 	bool bRedirected = false;
+	/** The request ended because FSvHttpRequest::Cancel was cancelled (Failure is Network). */
+	bool bCancelled = false;
 	FString Body;
 	TMap<FString, FString> Headers;
 

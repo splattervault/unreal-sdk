@@ -87,6 +87,30 @@ struct SPLATTERVAULT_API FSvError
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
 	int32 Attempts = 0;
 
+	/** The API's x-request-id for this answer (quote it to support), or empty. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
+	FString RequestId;
+
+	/** A 403 insufficient_funds answer's buyUrl (where to buy credits), or empty. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
+	FString BuyUrl;
+
+	/** The answer's "errors" (validation details) as JSON text, or empty. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
+	FString ErrorsJson;
+
+	/** Keyed (studio) client: the operation that failed, or empty. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
+	FString OperationId;
+
+	/** Keyed (studio) client: the HTTP method of the failed request, or empty. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
+	FString Method;
+
+	/** Keyed (studio) client: the path of the failed request (no query, no key), or empty. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Error")
+	FString Path;
+
 	FSvError() = default;
 	FSvError(int32 InStatus, const FString& InCode, const FString& InMessage);
 

@@ -3,7 +3,7 @@
   "info": {
     "version": "1.0.0",
     "title": "SplatterVault Studio API",
-    "description": "The routes your game and your backend call: player sign-in (platform proofs, SplatterVault email accounts and guests), player data (each player's saved data and the game's data), the store (virtual currencies, items, purchases), the game-server session, server pool and billing routes the Unity SDK and `@splattervault/server` call (the Unity SDK's account sign-in routes are in the full reference at `/docs`), the public region ranking (`POST /regions/nearest`) and region areas (`GET /regions/areas`), and the player placement (`POST /regions/player-areas`, your API key).\n\n**Credentials.** The game client sends a player token from a sign-in (`Authorization: Bearer <player token>`, about an hour; refresh or sign in again). Your backend sends an organization API key (`X-API-Key: sv_org_...`) holding the route's permission: never put one in a game build. Sign-in exchanges, the public keys, a game's public data, the region ranking and the region areas need no credential. Each operation lists what it accepts.\n\n**Errors.** Studio routes (`/player-auth`, `/player-data`, `/studio-data`, `/store`) refuse with `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (some refusals add `details`, see StudioError): key your handling on `error`, show `message`. Each response lists the codes it may carry; the set is open, so handle an unknown code by its HTTP status. On a studio route every 429 carries `Retry-After`, and so does a 503 `data_busy`. Every answer of a studio route is `Cache-Control: no-store` unless it says otherwise. The game-server session, server pool and billing routes refuse in the platform's own shape, with no stable code (PlatformError), and never answer 429. The public `POST /regions/nearest` and `GET /regions/areas` are each limited to 120 requests a minute per calling address: their 429 is `{ \"success\": false, \"error\": \"<sentence>\" }` with `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (Unix time in seconds, when the window ends) and no `Retry-After`; their other refusals are PlatformError. `POST /regions/player-areas` (signed in) is limited to 500 requests a minute per caller instead (one limit per person, one per organization API key's organization, from any address), with the same 429.\n\nCodes any studio route may answer, listed on each route by name: `unauthorized` (401, an `X-API-Key` was sent that is not a valid key), `banned` (403, the address or account is banned from SplatterVault; `details` holds its `type` and `scopes`), `forbidden` (403, on a change: a browser sent a website sign-in cookie without the CSRF header; send no cookies), `bad_request` (400: the body is not JSON, not sent as `application/json`, not a JSON object, or larger than its route's cap, never 413: 16 KiB on `/player-auth` (1 MiB for the player import), 64 KiB on `/player-data`, 2 MiB on `/studio-data` (8 MiB for its import), 64 KiB on `/store` (5 MiB for its imports)), `internal_error` (500, try again later) and `not_found` (404, no such route). Player routes add `token_invalid`, `token_expired` and `player_deleted` (401: sign in again), `rate_limited` (429, 60 requests a minute per player, whatever the token or game) and `player_sign_in_disabled` (503).\n\n**Caching.** Every GET answer carries a weak `ETag`: send it back as `If-None-Match` for a 304 with no body while nothing changed. Send `Cache-Control: max-age=0` with it, not `no-cache`: a request that says no-cache always gets the full answer, and Node's fetch adds `Cache-Control: no-cache` to any request with `If-None-Match` unless you set Cache-Control yourself.\n\n**Request ids.** Every answer carries `x-request-id`: the one you sent, else one the server made. Quote it when reporting a problem.\n\n**Changes.** Store changes take an `Idempotency-Key` header: send the same key and request again to retry safely. `idempotency_conflict` (409) means the key came with a different request, or while the first request with it was still being written: re-sending the identical request after a short wait is safe.",
+    "description": "The routes your game and your backend call: player sign-in (platform proofs, SplatterVault email accounts and guests), player data (each player's saved data and the game's data), the store (virtual currencies, items, purchases), the game-server session, server pool and billing routes the Unity SDK and `@splattervault/server` call (the Unity SDK's account sign-in routes are in the full reference at `/docs`), the public region ranking (`POST /regions/nearest`) and region areas (`GET /regions/areas`), the player placement (`POST /regions/player-areas`, your API key), and the public keys that verify a match server's identity token (`GET /server-identity/keys`).\n\n**Credentials.** The game client sends a player token from a sign-in (`Authorization: Bearer <player token>`, about an hour; refresh or sign in again). Your backend sends an organization API key (`X-API-Key: sv_org_...`) holding the route's permission: never put one in a game build. Sign-in exchanges, the public keys, a game's public data, the region ranking and the region areas need no credential. Each operation lists what it accepts.\n\n**Errors.** Studio routes (`/player-auth`, `/player-data`, `/studio-data`, `/store`, `/server-identity`) refuse with `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (some refusals add `details`, see StudioError): key your handling on `error`, show `message`. Each response lists the codes it may carry; the set is open, so handle an unknown code by its HTTP status. On a studio route every 429 carries `Retry-After`, and so does a 503 `data_busy`. Every answer of a studio route is `Cache-Control: no-store` unless it says otherwise. The game-server session, server pool and billing routes refuse in the platform's own shape, with no stable code (PlatformError), and never answer 429. The public `POST /regions/nearest` and `GET /regions/areas` are each limited to 120 requests a minute per calling address: their 429 is `{ \"success\": false, \"error\": \"<sentence>\" }` with `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (Unix time in seconds, when the window ends) and no `Retry-After`; their other refusals are PlatformError. `POST /regions/player-areas` (signed in) is limited to 500 requests a minute per caller instead (one limit per person, one per organization API key's organization, from any address), with the same 429.\n\nCodes any studio route may answer, listed on each route by name: `unauthorized` (401, an `X-API-Key` was sent that is not a valid key), `banned` (403, the address or account is banned from SplatterVault; `details` holds its `type` and `scopes`), `forbidden` (403, on a change: a browser sent a website sign-in cookie without the CSRF header; send no cookies), `bad_request` (400: the body is not JSON, not sent as `application/json`, not a JSON object, or larger than its route's cap, never 413: 16 KiB on `/player-auth` (1 MiB for the player import), 64 KiB on `/player-data`, 2 MiB on `/studio-data` (8 MiB for its import), 64 KiB on `/store` (5 MiB for its imports)), `internal_error` (500, try again later) and `not_found` (404, no such route). Player routes add `token_invalid`, `token_expired` and `player_deleted` (401: sign in again), `rate_limited` (429, 60 requests a minute per player, whatever the token or game) and `player_sign_in_disabled` (503).\n\n**Caching.** Every GET answer carries a weak `ETag`: send it back as `If-None-Match` for a 304 with no body while nothing changed. Send `Cache-Control: max-age=0` with it, not `no-cache`: a request that says no-cache always gets the full answer, and Node's fetch adds `Cache-Control: no-cache` to any request with `If-None-Match` unless you set Cache-Control yourself.\n\n**Request ids.** Every answer carries `x-request-id`: the one you sent, else one the server made. Quote it when reporting a problem.\n\n**Changes.** Store changes take an `Idempotency-Key` header: send the same key and request again to retry safely. `idempotency_conflict` (409) means the key came with a different request, or while the first request with it was still being written: re-sending the identical request after a short wait is safe.",
     "contact": {
       "name": "SplatterVault",
       "url": "https://splattervault.com/developers"
@@ -52,6 +52,11 @@
             "type": "string",
             "description": "A plain sentence for people. It never carries a token, a proof or a platform's answer; do not parse it."
           },
+          "buyUrl": {
+            "type": "string",
+            "description": "insufficient_credits only (402): a SplatterVault page where the player buys credits. Send the player there; after buying, SplatterVault returns them to the return address you registered for the game.",
+            "format": "uri"
+          },
           "interval": {
             "type": "integer",
             "description": "slow_down only (Sign in with SplatterVault's device flow): the new poll interval in seconds; wait at least that long between polls from now on."
@@ -79,6 +84,10 @@
           "status": {
             "type": "integer",
             "description": "The HTTP status, repeated."
+          },
+          "code": {
+            "type": "string",
+            "description": "A stable code, on the few refusals that have one: an organization API key's own limits (api_key_ip_not_allowed, api_key_game_not_allowed, api_key_size_not_allowed, api_key_concurrency_limit, api_key_rate_limit). Absent otherwise."
           },
           "errors": {
             "type": "array",
@@ -491,6 +500,63 @@
           }
         },
         "description": "A JWKS: the current key, and during a rotation the next and the previous one."
+      },
+      "ServerIdentityKeys": {
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kty",
+                "crv",
+                "x",
+                "kid",
+                "alg",
+                "use"
+              ],
+              "properties": {
+                "kty": {
+                  "type": "string",
+                  "enum": [
+                    "OKP"
+                  ]
+                },
+                "crv": {
+                  "type": "string",
+                  "enum": [
+                    "Ed25519"
+                  ]
+                },
+                "x": {
+                  "type": "string",
+                  "description": "The public key, base64url."
+                },
+                "kid": {
+                  "type": "string",
+                  "description": "Key id: the token header's kid names it."
+                },
+                "alg": {
+                  "type": "string",
+                  "enum": [
+                    "EdDSA"
+                  ]
+                },
+                "use": {
+                  "type": "string",
+                  "enum": [
+                    "sig"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "A JWKS of the keys that sign server identity tokens (not the player token keys): the current key, and during a rotation the next and the previous one."
       },
       "XsollaSignInRequest": {
         "type": "object",
@@ -1304,6 +1370,333 @@
                 }
               }
             }
+          }
+        }
+      },
+      "PlayerServerSpending": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "monthlyLimit",
+          "spentThisMonth",
+          "remaining"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when starting servers on the player's SplatterVault account is turned off: the player turned it off, or their way to pay can't be used."
+          },
+          "monthlyLimit": {
+            "type": "integer",
+            "description": "The credits the player lets your game spend in a calendar month (UTC), 25 to 100000. Null when not connected.",
+            "nullable": true
+          },
+          "spentThisMonth": {
+            "type": "number",
+            "description": "Credits spent this month on servers you started for the player."
+          },
+          "remaining": {
+            "type": "number",
+            "description": "Credits left of the monthly limit this month."
+          }
+        }
+      },
+      "PlayerConnectStartRequest": {
+        "type": "object",
+        "required": [
+          "gameId",
+          "playerId",
+          "playerDisplayName",
+          "redirectUri",
+          "state"
+        ],
+        "properties": {
+          "gameId": {
+            "type": "integer",
+            "description": "Your game's id.",
+            "format": "int32",
+            "minimum": 1
+          },
+          "playerId": {
+            "type": "string",
+            "description": "The player's SplatterVault player id (the `sub` of their player token)."
+          },
+          "playerDisplayName": {
+            "type": "string",
+            "description": "The player's name in your game, shown on the approval page.",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "redirectUri": {
+            "type": "string",
+            "description": "One of the return addresses registered for the game (game console, Sign in settings, Player servers).",
+            "format": "uri"
+          },
+          "state": {
+            "type": "string",
+            "description": "Required. A random value for each link; comes back unchanged on the return. Tie it to the player's own browser session on your site and check it before you exchange the code.",
+            "minLength": 16,
+            "maxLength": 512
+          },
+          "suggestedMonthlyLimit": {
+            "type": "integer",
+            "description": "Prefills the limit the player chooses, in credits (default 500).",
+            "minimum": 25,
+            "maximum": 100000
+          }
+        },
+        "example": {
+          "gameId": 42,
+          "playerId": "00000000-0000-4000-8000-000000000000",
+          "playerDisplayName": "Player One",
+          "redirectUri": "https://game.example.com/connected",
+          "state": "STATE_TIED_TO_THIS_BROWSER_SESSION"
+        }
+      },
+      "PlayerConnectStarted": {
+        "type": "object",
+        "required": [
+          "authorizeUrl",
+          "expiresIn"
+        ],
+        "properties": {
+          "authorizeUrl": {
+            "type": "string",
+            "description": "Send the player's browser here. It works once.",
+            "format": "uri"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Seconds the link works (600)."
+          }
+        }
+      },
+      "PlayerConnectExchangeRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "redirectUri"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code from the player's return to your redirectUri. It works once, within 60 seconds."
+          },
+          "redirectUri": {
+            "type": "string",
+            "description": "The same redirectUri you started with.",
+            "format": "uri"
+          }
+        },
+        "example": {
+          "code": "CODE_FROM_THE_RETURN",
+          "redirectUri": "https://game.example.com/connected"
+        }
+      },
+      "PlayerConnection": {
+        "type": "object",
+        "required": [
+          "playerId",
+          "connected",
+          "spending"
+        ],
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "description": "The player's SplatterVault player id."
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "spending": {
+            "$ref": "#/components/schemas/PlayerServerSpending"
+          }
+        }
+      },
+      "PlayerConnectionStatus": {
+        "type": "object",
+        "required": [
+          "playerId",
+          "connected",
+          "spending",
+          "canStart",
+          "buyUrl",
+          "needsCredits"
+        ],
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "description": "The player's SplatterVault player id."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "False for a player who has not connected, or disconnected: not an error."
+          },
+          "spending": {
+            "$ref": "#/components/schemas/PlayerServerSpending"
+          },
+          "canStart": {
+            "type": "boolean",
+            "description": "True when the player is connected with spending on, both their monthly limit left and their way to pay cover a few minutes of the game's cheapest size, and SplatterVault has player servers switched on. The balance itself is never told."
+          },
+          "buyUrl": {
+            "type": "string",
+            "description": "Where the player buys credits for this game: always the same link. Show it when needsCredits is true; SplatterVault sends the player to the right place to buy."
+          },
+          "needsCredits": {
+            "type": "boolean",
+            "description": "True when whoever pays for the player's servers cannot cover a few minutes of the game's cheapest size. False when the player is not connected or has spending off. The balance, and who pays, are never told."
+          }
+        }
+      },
+      "PlayerServerStartRequest": {
+        "type": "object",
+        "required": [
+          "gameId",
+          "serverSizeId"
+        ],
+        "properties": {
+          "gameId": {
+            "type": "integer",
+            "description": "Your game's id.",
+            "format": "int32",
+            "minimum": 1
+          },
+          "serverSizeId": {
+            "type": "integer",
+            "description": "One of the game's server sizes."
+          },
+          "requestedArea": {
+            "type": "string",
+            "description": "An area id such as us-east. Default: the usual default area."
+          },
+          "launchArgs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Only the launch arguments the game lets players set, as { \"--flag\": \"value\" }. Any other flag is 400 bad_launch_args."
+          },
+          "friendlyName": {
+            "type": "string",
+            "description": "The server's name (default: the game's name followed by lobby).",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "idleTimeoutMinutes": {
+            "type": "integer",
+            "description": "Stop the server once nobody has been connected to it for this many minutes (default 30). It cannot be turned off.",
+            "minimum": 5,
+            "maximum": 1440
+          }
+        },
+        "example": {
+          "gameId": 42,
+          "serverSizeId": 7,
+          "requestedArea": "us-east",
+          "friendlyName": "Player One's lobby",
+          "idleTimeoutMinutes": 15
+        }
+      },
+      "PlayerServerStarted": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The server's id: use it to stop it."
+          },
+          "code": {
+            "type": "string",
+            "description": "The join code.",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "Pending while a new server starts, Active on a warm server that was ready.",
+            "example": "Pending"
+          },
+          "friendlyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "connection": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionConnection"
+              }
+            ],
+            "nullable": true,
+            "description": "How players join. Null until the server has an address: poll the player's server list."
+          }
+        }
+      },
+      "PlayerServerSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "Active"
+          },
+          "friendlyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stopReason": {
+            "type": "string",
+            "description": "Why it stopped, when it did.",
+            "nullable": true
+          },
+          "connection": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionConnection"
+              }
+            ],
+            "nullable": true,
+            "description": "How players join. Null while a new server starts, and once it stopped."
+          }
+        }
+      },
+      "PlayerServerStopped": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "description": "The server's status after the stop, e.g. Not Active (a server still starting is cancelled)."
           }
         }
       },
@@ -3787,11 +4180,11 @@
           },
           "ready": {
             "type": "boolean",
-            "description": "True once readyAt is set: the game server has said it is ready for players at least once (its ready signal, or the start of a match). It stays true after the session stops."
+            "description": "True once readyAt is set: the game server has said it is ready for players at least once (its ready signal; for a game without one, the start of a match). It stays true after the session stops."
           },
           "readyAt": {
             "type": "string",
-            "description": "When the game server first said it was ready for players (its ready signal, or the start of a match). Null until then; set once and never moved, so it stays set after the session stops.",
+            "description": "When the game server first said it was ready for players (its ready signal; for a game without one, the start of a match). Null until then; set once and never moved, so it stays set after the session stops.",
             "format": "date-time",
             "nullable": true
           },
@@ -3829,7 +4222,7 @@
           "environmentVariables": {
             "type": "object",
             "additionalProperties": true,
-            "description": "This session's launch argument values, keyed by the argument's exact flag (e.g. \"-maxPlayers\"): any argument the game declares, Hidden and dev-only ones included. Values are sent as text; an empty value keeps the default. A key that is not a declared flag is ignored without an error, so a misspelled flag changes nothing. Each value must fit its argument's type, options, limits and pattern, else 400 and nothing is created; an API key of someone who manages the game (the game's own organization key included) skips that check. GET /game-types/{id}/configurable-args lists only the user-configurable arguments. The values of user-configurable arguments are returned with the session (configuredArgs): put secrets in Hidden arguments."
+            "description": "This session's launch argument values, keyed by the argument's exact flag (e.g. \"-maxPlayers\"): any argument the game declares. Hidden options are accepted only from callers who manage the game, such as your organization key, and so are dev-only ones (not user-configurable): anyone else gets 400 naming the option, and nothing is created. Values are sent as text; an empty value keeps the default. A key that is not a declared flag is ignored without an error, so a misspelled flag changes nothing. Each value must fit its argument's type, options, limits and pattern, else 400 and nothing is created; an API key of someone who manages the game (the game's own organization key included) skips that check. GET /game-types/{id}/configurable-args lists only the user-configurable arguments. The values of user-configurable arguments are returned with the session (configuredArgs): put secrets in Hidden arguments."
           },
           "scheduledStartTime": {
             "type": "string",
@@ -3853,7 +4246,7 @@
           },
           "channel": {
             "type": "string",
-            "description": "Use the build deployed to this channel."
+            "description": "Use the build deployed to this channel: a rooms channel. A Master / API (always-on) channel is refused with 400 and errors[0].code always_on_channel_not_for_sessions."
           },
           "volumeId": {
             "type": "integer"
@@ -3898,6 +4291,11 @@
             },
             "maxItems": 32,
             "description": "Region AUTO or an area only: the players' addresses (never stored); the region nearest them is picked."
+          },
+          "matchSize": {
+            "type": "string",
+            "description": "Server size for this game's matches, if the game offers sizes. Optional.",
+            "example": "medium"
           }
         }
       },
@@ -3996,7 +4394,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Launch argument values, keyed by the argument's exact flag, as environmentVariables on session create: any argument the game declares, Hidden and dev-only ones included (not only those GET /game-types/{id}/configurable-args lists). Values are sent as text. A key that is not a declared flag is ignored without an error. Each value must fit its argument's type, options, limits and pattern, whoever claims: 400 and nothing claimed otherwise. Layered over the pool's own overrides and the preset's."
+            "description": "Launch argument values, keyed by the argument's exact flag, as environmentVariables on session create: any argument the game declares (not only those GET /game-types/{id}/configurable-args lists). Hidden options are accepted only from callers who manage the game, such as your organization key, and so are dev-only ones (not user-configurable): anyone else gets 400 naming the option, and nothing is claimed. Values are sent as text. A key that is not a declared flag is ignored without an error. Each value must fit its argument's type, options, limits and pattern, whoever claims: 400 and nothing claimed otherwise. Layered over the pool's own overrides and the preset's."
           },
           "configFileOverrides": {
             "type": "object",
@@ -4295,8 +4693,8 @@
               "example": "us-east"
             },
             "minItems": 1,
-            "maxItems": 7,
-            "description": "The areas to choose from (area ids from GET /regions/areas, any spelling such as us-east or US East), no duplicates. Left out: every area. A player is placed in the nearest of these; one GeoIP cannot place gets the first listed."
+            "maxItems": 8,
+            "description": "The areas to choose from (area ids from GET /regions/areas, any spelling such as us-east or US East), no duplicates. Left out: every area, latam (Latin America) only while one of its cities is switched on. A player is placed in the nearest of these; one GeoIP cannot place gets the first listed."
           }
         }
       },
@@ -4326,7 +4724,7 @@
           },
           "region": {
             "type": "string",
-            "description": "The area's nearest member region to the player, or null when the address was not placed.",
+            "description": "The area's nearest DigitalOcean region to the player, or null when the address was not placed. Only in an area with no DigitalOcean region (latam) is it a Vultr city (VSAO, VMEX or VSCL). An area's Vultr cities still count for which area is nearest, enabled for your game or not.",
             "nullable": true,
             "example": "NYC3"
           },
@@ -4350,6 +4748,92 @@
               "$ref": "#/components/schemas/PlayerArea"
             },
             "description": "One entry per address sent, in request order."
+          }
+        }
+      },
+      "RegionReadyTime": {
+        "type": "object",
+        "required": [
+          "region",
+          "area",
+          "enoughData",
+          "medianSeconds",
+          "warmMedianSeconds",
+          "coldMedianSeconds",
+          "serverWaitingNow"
+        ],
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "The region code.",
+            "example": "NYC3"
+          },
+          "area": {
+            "type": "string",
+            "description": "The region's area id (GET /regions/areas), or null for a region in none.",
+            "nullable": true,
+            "example": "us-east"
+          },
+          "enoughData": {
+            "type": "boolean",
+            "description": "At least minSessions of this game's sessions became ready here in the window."
+          },
+          "medianSeconds": {
+            "type": "number",
+            "description": "Median seconds from start to ready, unrounded; null without enough data.",
+            "nullable": true
+          },
+          "warmMedianSeconds": {
+            "type": "number",
+            "description": "Median of the sessions served from a warm server; null without enough data.",
+            "nullable": true
+          },
+          "coldMedianSeconds": {
+            "type": "number",
+            "description": "Median of the cold-started sessions; null without enough data.",
+            "nullable": true
+          },
+          "serverWaitingNow": {
+            "type": "boolean",
+            "description": "A server your next session here would start on is running and free right now."
+          },
+          "estimatedSeconds": {
+            "type": "number",
+            "description": "Only on a region without enough data that is not DigitalOcean's: a typical seconds to ready (an estimate, not a measurement)."
+          },
+          "estimated": {
+            "type": "boolean",
+            "description": "Present (true) exactly when estimatedSeconds is."
+          }
+        }
+      },
+      "ReadyTimesAnswer": {
+        "type": "object",
+        "required": [
+          "windowDays",
+          "minSessions",
+          "computedAt",
+          "regions"
+        ],
+        "properties": {
+          "windowDays": {
+            "type": "number",
+            "description": "The window the medians cover, in days."
+          },
+          "minSessions": {
+            "type": "number",
+            "description": "The fewest sessions a region needs before its medians are reported."
+          },
+          "computedAt": {
+            "type": "string",
+            "description": "When the history figures were computed (ISO), or null when none could be yet.",
+            "nullable": true
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionReadyTime"
+            }
           }
         }
       },
@@ -5171,7 +5655,7 @@
             }
           },
           "403": {
-            "description": "Not allowed. A platform ban answers PlatformBanRefusal (banned: true) instead.",
+            "description": "Not allowed. An organization API key's own limits answer PlatformError with a code: api_key_ip_not_allowed (the request came from an address the key does not allow; any route), api_key_game_not_allowed (a game the key may not start servers for) or api_key_size_not_allowed (a server size the key may not use). A platform ban answers PlatformBanRefusal (banned: true) instead.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -5195,6 +5679,27 @@
           "404": {
             "description": "Not found",
             "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An organization API key's own limit (no server was started): api_key_concurrency_limit (the key already has its most sessions running or starting; stop one first; Retry-After is a hint) or api_key_rate_limit (the key's starts a minute; wait Retry-After seconds). PlatformError with code. Only a key with that limit set can get a 429 here.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
               }
@@ -6417,7 +6922,7 @@
             }
           }
         },
-        "description": "Returns only the launch arguments marked as user-configurable, for a session form. A session can set any argument the game declares, Hidden ones included, by its flag (environmentVariables on create, argOverrides on a pool claim).",
+        "description": "Returns only the launch arguments marked as user-configurable, for a session form. A session can set any argument the game declares by its flag (environmentVariables on create, argOverrides on a pool claim). Hidden options are accepted only from callers who manage the game, such as your organization key, and so are the arguments not listed here.",
         "summary": "Get configurable launch arguments for a game type",
         "operationId": "games.getConfigurableArgs",
         "tags": [
@@ -9198,7 +9703,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:import_players for the game's organization. Also: banned.",
+            "description": "forbidden: not an organization API key holding org:import_players for the game's organization. Also: banned, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -9217,7 +9722,9 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -11649,7 +12156,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:issue_player_tokens for the game's organization, or a personal game. Also: banned.",
+            "description": "forbidden: not an organization API key holding org:issue_player_tokens for the game's organization, or a personal game. Also: banned, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -11668,7 +12175,9 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -11885,7 +12394,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:issue_player_tokens. Also: banned.",
+            "description": "forbidden: not an organization API key holding org:issue_player_tokens. Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -11904,7 +12413,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -14527,7 +15037,7 @@
             }
           },
           "400": {
-            "description": "playerIps is not an array of 1 to 100 IPv4 or IPv6 addresses, or areas is not 1 to 7 distinct area ids.",
+            "description": "playerIps is not an array of 1 to 100 IPv4 or IPv6 addresses, or areas is not 1 to 8 distinct area ids.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -14594,7 +15104,7 @@
             }
           }
         },
-        "description": "Places each player in a queue area: send the players' addresses (playerIps) and the areas you run servers in (areas, default every area), get one entry per address in request order: the nearest listed area, its nearest region, and the country. Queue players by area, then start the session with region set to the area's id (sessions.createCredit and the like) for the players who share it. Needs a signed-in caller (a website sign-in, a personal API key or an organization API key), no permission. Rate limited to 500 requests a minute per caller (one limit per person, one per organization API key's organization, from any address), at most 100 addresses a call: one call per player caps a matchmaker at about 8 lookups a second, so batch up to 100 addresses a call. An address GeoIP cannot place answers located false, the first listed area (us-east when none are listed) and region and countryCode null. Addresses are never stored or logged. A 400 never repeats a submitted value. Each area you queue by needs a server pool in it for fast starts.",
+        "description": "Places each player in a queue area: send the players' addresses (playerIps) and the areas you run servers in (areas; left out: every area, latam only while one of its cities is switched on), get one entry per address in request order: the nearest listed area, its nearest region, and the country. An area's Vultr cities count for distance like its other regions, whether or not they are enabled for your game, but region names a Vultr city only in an area with no DigitalOcean region (latam: VSAO, VMEX or VSCL); elsewhere it is the area's nearest DigitalOcean region (Indianapolis: us-central, MKC1). Queue players by area, then start the session with region set to the area's id (sessions.createCredit and the like) for the players who share it. Needs a signed-in caller (a website sign-in, a personal API key or an organization API key), no permission. Rate limited to 500 requests a minute per caller (one limit per person, one per organization API key's organization, from any address), at most 100 addresses a call: one call per player caps a matchmaker at about 8 lookups a second, so batch up to 100 addresses a call. An address GeoIP cannot place answers located false, the first listed area (us-east when none are listed) and region and countryCode null. Addresses are never stored or logged. A 400 never repeats a submitted value. Each area you queue by needs a server pool in it for fast starts; latam (Latin America) takes no server pool, and starts only a game enabled for its cities (GET /regions/areas with gameKey lists it only then): list your own areas when you do not run it.",
         "summary": "Place each player in a queue area: { playerIps, areas? } (IPv4/IPv6, at most 100)",
         "operationId": "regions.playerAreas",
         "tags": [
@@ -14777,6 +15287,400 @@
             "lang": "Shell",
             "label": "curl",
             "source": "# No API key needed, except for a private game (games are private by default): send your API key with your game's key to see its own regions (e.g. Vultr cities). Send an area's id as a session's region: the best available region there.\ncurl -X GET 'https://splattervault.com/rest/regions/areas'"
+          }
+        ]
+      }
+    },
+    "/regions/ready-times": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Per-region ready times",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyTimesAnswer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: If-None-Match matched the ETag.",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "No game named, or an id that is not a positive integer.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "organizationId given without org:create_sessions in it. A platform ban answers PlatformBanRefusal (banned: true) instead.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlatformBanRefusal"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game not found, deleted, inactive, or not one the caller may use.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this caller",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          }
+        },
+        "description": "For each region: medianSeconds, warmMedianSeconds and coldMedianSeconds over the last 14 days of this game's sessions that became ready (scheduled sessions left out; enoughData false and null medians under 5 sessions), and serverWaitingNow: a warm pool server or a held server this caller's next session there would start on is free right now (the session create's own claim rules, read only; organizationId = the scope the session would be created in, needing org:create_sessions; serverSizeId = the size, default the game's; live=false skips it for a session that starts later). A region on a provider other than DigitalOcean (such as the Vultr cities) with too little data carries estimatedSeconds and estimated: true instead: a typical figure, not a measurement. Name the game by gameTypeConfigId or gameKey. Needs a signed-in caller (a website sign-in, a personal API key or an organization API key). Answers for a game the caller may start sessions on (the session form's rule); any other game is 404.",
+        "summary": "Typical time from starting a session to the game being ready, per region, for one game",
+        "operationId": "regions.readyTimes",
+        "tags": [
+          "Regions"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "gameTypeConfigId",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The game's id. Name the game by this or gameKey."
+          },
+          {
+            "in": "query",
+            "name": "gameKey",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The game's key. Name the game by this or gameTypeConfigId."
+          },
+          {
+            "in": "query",
+            "name": "organizationId",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The scope the session would be created in; needs org:create_sessions there. An organization API key reads its own."
+          },
+          {
+            "in": "query",
+            "name": "serverSizeId",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The server size; default the game's."
+          },
+          {
+            "in": "query",
+            "name": "live",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "false: skip the live (server waiting now) check, for a session that starts later."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of an earlier answer of this route: 304 with no body when the answer is unchanged. Send it with `Cache-Control: max-age=0`, not `no-cache`: a request that says no-cache always gets the full answer, and Node's fetch adds `Cache-Control: no-cache` to any request with If-None-Match unless you set Cache-Control yourself.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "websiteSession": []
+          },
+          {
+            "personalApiKey": []
+          },
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# Per region: the typical seconds from starting a session to the game being ready. A region without enough data (under minSessions sessions) has null medians; one that is not DigitalOcean's, such as a Vultr city, carries estimatedSeconds with estimated: true instead: show it as \"about\".\ncurl -X GET 'https://splattervault.com/rest/regions/ready-times?gameTypeConfigId=42' \\\n  -H \"X-API-Key: $SV_API_KEY\""
+          },
+          {
+            "lang": "TypeScript",
+            "label": "TypeScript (@splattervault/server)",
+            "source": "// GET /regions/ready-times with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\nconst { regions } = await sv.regions.readyTimes({ gameTypeConfigId: 42 });\nconst secs = (r) => r.medianSeconds ?? r.estimatedSeconds; // undefined: nothing to show; r.estimated: say \"about\""
+          }
+        ]
+      }
+    },
+    "/server-identity/keys": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JWKS: { keys: [{ kty, crv, x, kid, alg, use }] }; Cache-Control: private, max-age=300",
+            "headers": {
+              "Cache-Control": {
+                "description": "`private, max-age=300`: a verifier may keep the keys 5 minutes; no shared cache (CDN, proxy) may.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerIdentityKeys"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: If-None-Match matched the ETag.",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "403": {
+            "description": "banned.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "banned",
+                  "message": "This address or account is banned from SplatterVault."
+                }
+              }
+            },
+            "x-error-codes": [
+              "banned"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          },
+          "503": {
+            "description": "server_identity_disabled: server identity tokens are off on this server.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "server_identity_disabled",
+                  "message": "Server identity tokens are not available right now."
+                }
+              }
+            },
+            "x-error-codes": [
+              "server_identity_disabled"
+            ]
+          }
+        },
+        "description": "Ed25519 keys: the current key, and during a rotation the next key (published before it signs) and the previous one. Your backend verifies a game server's identity token offline with them: check the signature, typ = sv-server+jwt, iss = splattervault, aud = `sv-server:<your game id>`, exp. Cache it for at most 5 minutes, and re-fetch it when a token names an unknown kid. These are not the player token keys (GET /player-auth/keys). Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }`: key on error, show message. The 200 is Cache-Control: private, max-age=300; a refusal is no-store.",
+        "summary": "Public keys that sign server identity tokens (JWKS)",
+        "operationId": "serverIdentity.getKeys",
+        "tags": [
+          "Server identity"
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of an earlier answer of this route: 304 with no body when the answer is unchanged. Send it with `Cache-Control: max-age=0`, not `no-cache`: a request that says no-cache always gets the full answer, and Node's fetch adds `Cache-Control: no-cache` to any request with If-None-Match unless you set Cache-Control yourself.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# Your backend checks game servers' identity tokens with these public keys (Ed25519, JWKS; not the player token keys): keep them at most 5 minutes, and fetch them again when a token names an unknown kid.\ncurl -X GET 'https://splattervault.com/rest/server-identity/keys'"
+          },
+          {
+            "lang": "TypeScript",
+            "label": "TypeScript (@splattervault/server)",
+            "source": "// GET /server-identity/keys with @splattervault/server next release (preview), Node.js 20+. Needs no API key: the keys are public.\nimport { verifyServerToken, ServerTokenError } from \"@splattervault/server\";\n\n// verifyServerToken is in the next @splattervault/server release (not yet published).\n// Checks a game server's identity token offline on your backend: signature, iss, typ, aud (this game), exp.\n// The SDK fetches and caches these keys itself, and fetches them again on an unknown kid.\ntry {\n  const claims = await verifyServerToken(bearerToken, { gameId: 42 }); // your game id\n  // Your choice: accept studio and league servers, refuse player-started ones (remove the line to accept them).\n  if (claims.startedBy === \"player\") throw new Error(\"results from player-started servers are not accepted\");\n  console.log(claims.session, claims.build, claims.area);\n} catch (err) {\n  // malformed, bad_signature, unknown_key, wrong_audience, wrong_type, expired or keys_unavailable\n  if (err instanceof ServerTokenError) console.warn(err.code);\n  else throw err;\n}"
           }
         ]
       }
@@ -14975,7 +15879,7 @@
             }
           },
           "403": {
-            "description": "Not allowed. A platform ban answers PlatformBanRefusal (banned: true) instead.",
+            "description": "Not allowed. An organization API key's own limits answer PlatformError with a code: api_key_ip_not_allowed (the request came from an address the key does not allow; any route), api_key_game_not_allowed (a game the key may not start servers for) or api_key_size_not_allowed (a server size the key may not use). A platform ban answers PlatformBanRefusal (banned: true) instead.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -15014,6 +15918,27 @@
           "409": {
             "description": "No server was claimed. The message is one of: \"No warm server available in this pool\" (none is idle now); \"No warm server available in this pool — retry\" or \"No warm server connected in this pool — retry\" (the idle server could not take the session; it went back to the pool); \"Pool claim is busy — retry\" (another claim of this pool was running); \"Pool instance was drained during claim — retry\" (the server was taken out of the pool meanwhile); \"Pool N instance N is on a stale build snapshot — drained\" or \"Pool N instance N booted with an older log parser config — drained\" (N: the pool and server ids; the idle servers were on an older build or older event patterns and are being replaced: no fresh server is idle now, so start a session).",
             "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An organization API key's own limit (no server was started): api_key_concurrency_limit (the key already has its most sessions running or starting; stop one first; Retry-After is a hint) or api_key_rate_limit (the key's starts a minute; wait Retry-After seconds). PlatformError with code. Only a key with that limit set can get a 429 here.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
               }
@@ -16742,7 +17667,7 @@
             ]
           },
           "403": {
-            "description": "forbidden Also: banned.",
+            "description": "forbidden Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -16761,7 +17686,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -16961,7 +17887,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -16980,7 +17906,8 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -17190,7 +18117,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -17209,7 +18136,8 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -17425,7 +18353,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned.",
+            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -17444,7 +18372,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -17695,7 +18624,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned.",
+            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -17714,7 +18643,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -17965,7 +18895,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned.",
+            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -17984,7 +18914,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -18235,7 +19166,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned.",
+            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -18254,7 +19185,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -18515,7 +19447,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned.",
+            "description": "forbidden: not an organization API key holding org:grant_economy Also: banned, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -18534,7 +19466,8 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed"
             ]
           },
           "404": {
@@ -18769,7 +19702,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -18788,7 +19721,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -19047,7 +19982,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -19066,7 +20001,8 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed"
             ]
           },
           "429": {
@@ -19223,7 +20159,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -19242,7 +20178,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -19421,7 +20359,7 @@
             ]
           },
           "403": {
-            "description": "forbidden: not an organization API key with the permission Also: banned.",
+            "description": "forbidden: not an organization API key with the permission Also: banned, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -19440,7 +20378,9 @@
             },
             "x-error-codes": [
               "forbidden",
-              "banned"
+              "banned",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -19680,7 +20620,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -19699,7 +20639,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -19934,7 +20876,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -19953,7 +20895,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -20220,7 +21164,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -20239,7 +21183,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -20460,7 +21406,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -20479,7 +21425,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -20723,7 +21671,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -20742,7 +21690,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -21051,7 +22001,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -21070,7 +22020,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -21322,7 +22274,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -21341,7 +22293,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -21627,7 +22581,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed, api_key_game_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -21646,7 +22600,9 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed",
+              "api_key_game_not_allowed"
             ]
           },
           "404": {
@@ -21886,7 +22842,7 @@
             ]
           },
           "403": {
-            "description": "banned, forbidden.",
+            "description": "banned, forbidden, api_key_ip_not_allowed.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -21905,7 +22861,8 @@
             },
             "x-error-codes": [
               "banned",
-              "forbidden"
+              "forbidden",
+              "api_key_ip_not_allowed"
             ]
           },
           "429": {
@@ -22043,6 +23000,1377 @@
             "lang": "TypeScript",
             "label": "TypeScript (@splattervault/server)",
             "source": "// GET /studio-data/erased-players with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// Every few minutes: delete what YOUR database keeps about erased players. Save next after each page.\nfor await (const page of sv.playerData.erasedPlayerPages({ cursor: savedCursor })) {\n  await deleteFromMyDatabase(page.players.map((p) => p.id));\n  savedCursor = page.next;\n}"
+          }
+        ]
+      }
+    },
+    "/studio/player-connect": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "{ authorizeUrl, expiresIn }",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerConnectStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: a value is missing or ill-formed (state among them), or redirectUri is not registered for the game",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "bad_request",
+                  "message": "The request is not valid."
+                }
+              }
+            },
+            "x-error-codes": [
+              "bad_request"
+            ]
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "403": {
+            "description": "forbidden: not an organization API key of the game's organization with the permission; api_key_game_not_allowed; game_not_enabled: not an organization's game, or player servers are switched off for it Also: banned, api_key_ip_not_allowed.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This key cannot do that."
+                }
+              }
+            },
+            "x-error-codes": [
+              "forbidden",
+              "api_key_game_not_allowed",
+              "game_not_enabled",
+              "banned",
+              "api_key_ip_not_allowed"
+            ]
+          },
+          "404": {
+            "description": "unknown_player: no live player of the game's organization with that id",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unknown_player",
+                  "message": "No such player of this game."
+                }
+              }
+            },
+            "x-error-codes": [
+              "unknown_player"
+            ]
+          },
+          "429": {
+            "description": "rate_limited: 120 a minute per key; wait Retry-After seconds",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Too many requests. Try again shortly."
+                }
+              }
+            },
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          },
+          "503": {
+            "description": "off",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "off",
+                  "message": "Starting servers for players is switched off on SplatterVault right now. Try again later."
+                }
+              }
+            },
+            "x-error-codes": [
+              "off"
+            ]
+          }
+        },
+        "description": "Caller: an organization API key of the game's organization with Start servers for connected players (org:start_player_servers); anyone else is 403 forbidden. Body: `{ gameId, playerId, playerDisplayName, redirectUri, state, suggestedMonthlyLimit? }`. playerId is the player's SplatterVault player id (the `sub` of their player token); playerDisplayName (1 to 64 characters) is shown on the approval page; redirectUri is one of the game's registered player-servers addresses; state (required, 16 to 512 characters, random for each link) comes back unchanged and must be tied to the player's browser session on your site; suggestedMonthlyLimit (25 to 100000 credits, default 500) prefills the limit the player chooses. Send the player's browser to authorizeUrl: it works once, for 10 minutes. Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (key on error); every answer is Cache-Control: no-store. 503 off while SplatterVault has player servers switched off.",
+        "summary": "A link for one of your players to connect their SplatterVault account",
+        "operationId": "playerServers.connect.start",
+        "tags": [
+          "Player servers (studio backend)"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerConnectStartRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# Keep state in this player's browser session and check it when they come back. Send their browser to authorizeUrl.\ncurl -X POST 'https://splattervault.com/rest/studio/player-connect' \\\n  -H \"X-API-Key: $SV_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"gameId\":42,\"playerId\":\"8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d\",\"playerDisplayName\":\"Player One\",\"redirectUri\":\"https://game.example.com/connected\",\"state\":\"STATE_TIED_TO_THIS_BROWSER_SESSION\"}'"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js (fetch)",
+            "source": "// Node.js 20+, on your backend. Keep the organization API key in your server's secrets: never in a game build.\n// Keep state in this player's browser session and check it when they come back. Send their browser to authorizeUrl.\nconst res = await fetch(\"https://splattervault.com/rest/studio/player-connect\", {\n  method: \"POST\",\n  headers: {\n    \"X-API-Key\": process.env.SV_API_KEY,\n    \"Content-Type\": \"application/json\"\n  },\n  body: JSON.stringify({\"gameId\":42,\"playerId\":\"8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d\",\"playerDisplayName\":\"Player One\",\"redirectUri\":\"https://game.example.com/connected\",\"state\":\"STATE_TIED_TO_THIS_BROWSER_SESSION\"})\n});\nconst answer = await res.json();\nif (!res.ok) throw new Error(`${answer.error}: ${answer.message}`); // refusals are { error, message }"
+          }
+        ]
+      }
+    },
+    "/studio/player-connect/exchange": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "{ playerId, connected: true, spending: { enabled, monthlyLimit, spentThisMonth, remaining } }",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: code or redirectUri missing. invalid_code: unknown, expired or used, another organization's, another redirectUri",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "bad_request",
+                  "message": "The request is not valid."
+                }
+              }
+            },
+            "x-error-codes": [
+              "bad_request",
+              "invalid_code"
+            ]
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "403": {
+            "description": "forbidden; api_key_game_not_allowed Also: banned, api_key_ip_not_allowed.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This key cannot do that."
+                }
+              }
+            },
+            "x-error-codes": [
+              "forbidden",
+              "api_key_game_not_allowed",
+              "banned",
+              "api_key_ip_not_allowed"
+            ]
+          },
+          "409": {
+            "description": "identity_in_use: the player is connected to another SplatterVault account. connected_to_other_player: the account is connected to another player of the game",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "identity_in_use",
+                  "message": "This player is already connected to another SplatterVault account."
+                }
+              }
+            },
+            "x-error-codes": [
+              "identity_in_use",
+              "connected_to_other_player"
+            ]
+          },
+          "429": {
+            "description": "rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Too many requests. Try again shortly."
+                }
+              }
+            },
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          },
+          "503": {
+            "description": "off",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "off",
+                  "message": "Starting servers for players is switched off on SplatterVault right now. Try again later."
+                }
+              }
+            },
+            "x-error-codes": [
+              "off"
+            ]
+          }
+        },
+        "description": "Caller: an organization API key of the game's organization with Start servers for connected players (org:start_player_servers); anyone else is 403 forbidden. Body: `{ code, redirectUri }`: the code from the player's return to redirectUri (check its state first), and the same redirectUri. A code works once, within 60 seconds, for the organization that asked. Only now is the player connected, with spending on and the monthly limit they chose. Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (key on error); every answer is Cache-Control: no-store. 503 off while SplatterVault has player servers switched off.",
+        "summary": "Trade the code the player came back with: the player is connected",
+        "operationId": "playerServers.connect.exchange",
+        "tags": [
+          "Player servers (studio backend)"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerConnectExchangeRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# Check the returned state first. The code works once, within 60 seconds.\ncurl -X POST 'https://splattervault.com/rest/studio/player-connect/exchange' \\\n  -H \"X-API-Key: $SV_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"code\":\"CODE_FROM_THE_RETURN\",\"redirectUri\":\"https://game.example.com/connected\"}'"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js (fetch)",
+            "source": "// Node.js 20+, on your backend. Keep the organization API key in your server's secrets: never in a game build.\n// Check the returned state first. The code works once, within 60 seconds.\nconst res = await fetch(\"https://splattervault.com/rest/studio/player-connect/exchange\", {\n  method: \"POST\",\n  headers: {\n    \"X-API-Key\": process.env.SV_API_KEY,\n    \"Content-Type\": \"application/json\"\n  },\n  body: JSON.stringify({\"code\":\"CODE_FROM_THE_RETURN\",\"redirectUri\":\"https://game.example.com/connected\"})\n});\nconst answer = await res.json();\nif (!res.ok) throw new Error(`${answer.error}: ${answer.message}`); // refusals are { error, message }"
+          }
+        ]
+      }
+    },
+    "/studio/players/{playerId}/connection": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "{ playerId, connected, spending: { enabled, monthlyLimit, spentThisMonth, remaining }, canStart, buyUrl, needsCredits } (credits)",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerConnectionStatus"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: If-None-Match matched the ETag.",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: gameId missing or ill-formed",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "bad_request",
+                  "message": "The request is not valid."
+                }
+              }
+            },
+            "x-error-codes": [
+              "bad_request"
+            ]
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "403": {
+            "description": "forbidden: not an organization API key of the game's organization with the permission; api_key_game_not_allowed; game_not_enabled: not an organization's game, or player servers are switched off for it Also: banned, api_key_ip_not_allowed.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This key cannot do that."
+                }
+              }
+            },
+            "x-error-codes": [
+              "forbidden",
+              "api_key_game_not_allowed",
+              "game_not_enabled",
+              "banned",
+              "api_key_ip_not_allowed"
+            ]
+          },
+          "404": {
+            "description": "unknown_player: no live player of the game's organization with that id",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unknown_player",
+                  "message": "No such player of this game."
+                }
+              }
+            },
+            "x-error-codes": [
+              "unknown_player"
+            ]
+          },
+          "429": {
+            "description": "rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Too many requests. Try again shortly."
+                }
+              }
+            },
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          }
+        },
+        "description": "Caller: an organization API key of the game's organization with Start servers for connected players (org:start_player_servers); anyone else is 403 forbidden. playerId (path) is the player's SplatterVault player id (the `sub` of their player token); gameId is your game's id. Query: `gameId`. canStart is true when the player is connected with spending on, both their monthly limit left and their way to pay cover a few minutes of the game's cheapest size, and SplatterVault has player servers switched on. A player who is not connected answers connected: false (not an error). The player's balance is never told. buyUrl is the link where the player buys credits for the game, and needsCredits is true when whoever pays cannot cover a few minutes of the cheapest size: show \"Get credits\" with buyUrl then. Neither tells a balance or who pays. Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (key on error); every answer is Cache-Control: no-store. It keeps working while SplatterVault has player servers switched off, so you can always stop your servers.",
+        "summary": "Whether a player is connected, their spending this month, and whether a server can start now",
+        "operationId": "playerServers.connection",
+        "tags": [
+          "Player servers (studio backend)"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The player's SplatterVault player id (the `sub` of their player token), as you passed it to player-connect."
+          },
+          {
+            "in": "query",
+            "name": "gameId",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,9}$"
+            },
+            "description": "The game's id (one of your organization's games)."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of an earlier answer of this route: 304 with no body when the answer is unchanged. Send it with `Cache-Control: max-age=0`, not `no-cache`: a request that says no-cache always gets the full answer, and Node's fetch adds `Cache-Control: no-cache` to any request with If-None-Match unless you set Cache-Control yourself.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# canStart says whether a server can start for this player right now.\ncurl -X GET 'https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/connection?gameId=42' \\\n  -H \"X-API-Key: $SV_API_KEY\""
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js (fetch)",
+            "source": "// Node.js 20+, on your backend. Keep the organization API key in your server's secrets: never in a game build.\n// canStart says whether a server can start for this player right now.\nconst res = await fetch(\"https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/connection?gameId=42\", {\n  method: \"GET\",\n  headers: {\n    \"X-API-Key\": process.env.SV_API_KEY\n  }\n});\nconst answer = await res.json();\nif (!res.ok) throw new Error(`${answer.error}: ${answer.message}`); // refusals are { error, message }"
+          }
+        ]
+      }
+    },
+    "/studio/players/{playerId}/servers": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "{ id, code, status, friendlyName, connection }",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerServerStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: gameId, serverSizeId, requestedArea, friendlyName, launchArgs or idleTimeoutMinutes ill-formed or not the game's, or the area cannot start this size. bad_launch_args: a launch argument players may not set",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "bad_request",
+                  "message": "The request is not valid."
+                }
+              }
+            },
+            "x-error-codes": [
+              "bad_request",
+              "bad_launch_args"
+            ]
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "402": {
+            "description": "insufficient_credits (with buyUrl): the player's way to pay does not cover a few minutes of this size",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "insufficient_credits",
+                  "message": "Not enough credits for this server."
+                }
+              }
+            },
+            "x-error-codes": [
+              "insufficient_credits"
+            ]
+          },
+          "403": {
+            "description": "forbidden; api_key_game_not_allowed; game_not_enabled; not_connected: no connection to this game (or disconnected); spending_off: starting servers on the player's account is turned off right now (the player turned it off, or their way to pay can't be used; they can change it in Settings, Connected games); spending_limit_reached: the monthly limit left does not cover a few minutes of this size; banned: the player's account may not start servers Also: api_key_ip_not_allowed.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This key cannot do that."
+                }
+              }
+            },
+            "x-error-codes": [
+              "forbidden",
+              "banned",
+              "api_key_game_not_allowed",
+              "game_not_enabled",
+              "not_connected",
+              "spending_off",
+              "spending_limit_reached",
+              "api_key_ip_not_allowed"
+            ]
+          },
+          "404": {
+            "description": "unknown_player",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unknown_player",
+                  "message": "No such player of this game."
+                }
+              }
+            },
+            "x-error-codes": [
+              "unknown_player"
+            ]
+          },
+          "409": {
+            "description": "too_many_servers: the player already has 2 running for this game",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "too_many_servers",
+                  "message": "This player already has 2 servers running for this game. Stop one first."
+                }
+              }
+            },
+            "x-error-codes": [
+              "too_many_servers"
+            ]
+          },
+          "429": {
+            "description": "rate_limited: 60 a minute per key, 5 a minute per player; wait Retry-After seconds",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Too many requests. Try again shortly."
+                }
+              }
+            },
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          },
+          "503": {
+            "description": "off",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "off",
+                  "message": "Starting servers for players is switched off on SplatterVault right now. Try again later."
+                }
+              }
+            },
+            "x-error-codes": [
+              "off"
+            ]
+          }
+        },
+        "description": "Caller: an organization API key of the game's organization with Start servers for connected players (org:start_player_servers); anyone else is 403 forbidden. playerId (path) is the player's SplatterVault player id (the `sub` of their player token); gameId is your game's id. Body: `{ gameId, serverSizeId, requestedArea?, launchArgs?, friendlyName?, idleTimeoutMinutes? }`. serverSizeId is one of the game's server sizes; requestedArea an area id such as us-east (default: the usual default); launchArgs only the launch arguments the game lets players set, as `{ \"--flag\": \"value\" }` (anything else is bad_launch_args); friendlyName 1 to 64 characters (default: the game's name followed by lobby); idleTimeoutMinutes stops the server once nobody has been connected to it for that many minutes (a whole number from 5 to 1440, default 30; it cannot be turned off). The server is the player's own: paid from the player's SplatterVault account, counted against the monthly limit they chose, shown to them with a notice. It goes on a free warm server when one is ready, else a new one starts (status Pending; connection is null until it has an address). At most 2 running servers per player and game. Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (key on error); every answer is Cache-Control: no-store. insufficient_credits carries buyUrl, a SplatterVault page where the player buys credits and is sent back to your game's registered address. 503 off while SplatterVault has player servers switched off.",
+        "summary": "Start a server for a connected player, paid from the player's SplatterVault account",
+        "operationId": "playerServers.start",
+        "tags": [
+          "Player servers (studio backend)"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The player's SplatterVault player id (the `sub` of their player token), as you passed it to player-connect."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerServerStartRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# Stops by itself 15 minutes after the last player leaves (default 30). On 402 insufficient_credits, send the player to buyUrl.\ncurl -X POST 'https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/servers' \\\n  -H \"X-API-Key: $SV_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"gameId\":42,\"serverSizeId\":7,\"requestedArea\":\"us-east\",\"friendlyName\":\"Player One's lobby\",\"idleTimeoutMinutes\":15}'"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js (fetch)",
+            "source": "// Node.js 20+, on your backend. Keep the organization API key in your server's secrets: never in a game build.\n// Stops by itself 15 minutes after the last player leaves (default 30). On 402 insufficient_credits, send the player to buyUrl.\nconst res = await fetch(\"https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/servers\", {\n  method: \"POST\",\n  headers: {\n    \"X-API-Key\": process.env.SV_API_KEY,\n    \"Content-Type\": \"application/json\"\n  },\n  body: JSON.stringify({\"gameId\":42,\"serverSizeId\":7,\"requestedArea\":\"us-east\",\"friendlyName\":\"Player One's lobby\",\"idleTimeoutMinutes\":15})\n});\nconst answer = await res.json();\nif (!res.ok) throw new Error(`${answer.error}: ${answer.message}`); // refusals are { error, message }"
+          }
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "[{ id, code, status, friendlyName, createdAt, stoppedAt, stopReason, connection }]",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerServerSummary"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: If-None-Match matched the ETag.",
+            "headers": {
+              "ETag": {
+                "description": "A weak ETag (W/\"...\"): it changes whenever the answer does. Send it back as If-None-Match, with Cache-Control: max-age=0, for a 304 with no body while nothing changed.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: gameId missing or ill-formed",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "bad_request",
+                  "message": "The request is not valid."
+                }
+              }
+            },
+            "x-error-codes": [
+              "bad_request"
+            ]
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "403": {
+            "description": "forbidden; api_key_game_not_allowed; game_not_enabled: not an organization's game Also: banned, api_key_ip_not_allowed.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This key cannot do that."
+                }
+              }
+            },
+            "x-error-codes": [
+              "forbidden",
+              "api_key_game_not_allowed",
+              "game_not_enabled",
+              "banned",
+              "api_key_ip_not_allowed"
+            ]
+          },
+          "404": {
+            "description": "unknown_player",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unknown_player",
+                  "message": "No such player of this game."
+                }
+              }
+            },
+            "x-error-codes": [
+              "unknown_player"
+            ]
+          },
+          "429": {
+            "description": "rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Too many requests. Try again shortly."
+                }
+              }
+            },
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          }
+        },
+        "description": "Caller: an organization API key of the game's organization with Start servers for connected players (org:start_player_servers); anyone else is 403 forbidden. playerId (path) is the player's SplatterVault player id (the `sub` of their player token); gameId is your game's id. Query: `gameId`. The servers started for the player in this game, also before a disconnect, newest first. connection is how players join a server, as the start answers it: null while a new server is starting and once it stopped, so poll this list until a server you started shows one. It answers whether or not Player servers is on for the game. Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (key on error); every answer is Cache-Control: no-store. It keeps working while SplatterVault has player servers switched off, so you can always stop your servers.",
+        "summary": "A player's servers you started: every running one and the newest 20",
+        "operationId": "playerServers.list",
+        "tags": [
+          "Player servers (studio backend)"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The player's SplatterVault player id (the `sub` of their player token), as you passed it to player-connect."
+          },
+          {
+            "in": "query",
+            "name": "gameId",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,9}$"
+            },
+            "description": "The game's id (one of your organization's games)."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of an earlier answer of this route: 304 with no body when the answer is unchanged. Send it with `Cache-Control: max-age=0`, not `no-cache`: a request that says no-cache always gets the full answer, and Node's fetch adds `Cache-Control: no-cache` to any request with If-None-Match unless you set Cache-Control yourself.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# A new server has no connection until it has an address: poll this list.\ncurl -X GET 'https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/servers?gameId=42' \\\n  -H \"X-API-Key: $SV_API_KEY\""
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js (fetch)",
+            "source": "// Node.js 20+, on your backend. Keep the organization API key in your server's secrets: never in a game build.\n// A new server has no connection until it has an address: poll this list.\nconst res = await fetch(\"https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/servers?gameId=42\", {\n  method: \"GET\",\n  headers: {\n    \"X-API-Key\": process.env.SV_API_KEY\n  }\n});\nconst answer = await res.json();\nif (!res.ok) throw new Error(`${answer.error}: ${answer.message}`); // refusals are { error, message }"
+          }
+        ]
+      }
+    },
+    "/studio/players/{playerId}/servers/{sessionId}/stop": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "{ id, status }",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerServerStopped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "unauthorized",
+                  "message": "Invalid, expired, or revoked organization API key"
+                }
+              }
+            },
+            "x-error-codes": [
+              "unauthorized"
+            ]
+          },
+          "403": {
+            "description": "forbidden; api_key_game_not_allowed Also: banned, api_key_ip_not_allowed.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "forbidden",
+                  "message": "This key cannot do that."
+                }
+              }
+            },
+            "x-error-codes": [
+              "forbidden",
+              "api_key_game_not_allowed",
+              "banned",
+              "api_key_ip_not_allowed"
+            ]
+          },
+          "404": {
+            "description": "not_found: no such server of this player; unknown_player",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "not_found",
+                  "message": "No such route. Check the method and the path."
+                }
+              }
+            },
+            "x-error-codes": [
+              "not_found",
+              "unknown_player"
+            ]
+          },
+          "429": {
+            "description": "rate_limited.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "message": "Too many requests. Try again shortly."
+                }
+              }
+            },
+            "x-error-codes": [
+              "rate_limited"
+            ]
+          },
+          "500": {
+            "description": "internal_error.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioError"
+                },
+                "example": {
+                  "error": "internal_error",
+                  "message": "Something went wrong on our side. Please try again."
+                }
+              }
+            },
+            "x-error-codes": [
+              "internal_error"
+            ]
+          }
+        },
+        "description": "Caller: an organization API key of the game's organization with Start servers for connected players (org:start_player_servers); anyone else is 403 forbidden. playerId (path) is the player's SplatterVault player id; sessionId the server's id from the start. Only a server started for this player in your organization's game. A running server is stopped and charged up to the stop; a server still starting (Pending) is cancelled, and a new server that never came up is not charged. A server already stopped answers its status. It answers whether or not Player servers is on for the game. Refusals answer `{ \"error\": \"<code>\", \"message\": \"<sentence>\" }` (key on error); every answer is Cache-Control: no-store. It keeps working while SplatterVault has player servers switched off, so you can always stop your servers.",
+        "summary": "Stop a server you started for the player",
+        "operationId": "playerServers.stop",
+        "tags": [
+          "Player servers (studio backend)"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The player's SplatterVault player id (the `sub` of their player token), as you passed it to player-connect."
+          },
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The server's id, from the start answer or the list."
+          }
+        ],
+        "security": [
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# A running server is charged up to the stop; one still starting is cancelled.\ncurl -X POST 'https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/servers/1234/stop' \\\n  -H \"X-API-Key: $SV_API_KEY\""
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js (fetch)",
+            "source": "// Node.js 20+, on your backend. Keep the organization API key in your server's secrets: never in a game build.\n// A running server is charged up to the stop; one still starting is cancelled.\nconst res = await fetch(\"https://splattervault.com/rest/studio/players/8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d/servers/1234/stop\", {\n  method: \"POST\",\n  headers: {\n    \"X-API-Key\": process.env.SV_API_KEY\n  }\n});\nconst answer = await res.json();\nif (!res.ok) throw new Error(`${answer.error}: ${answer.message}`); // refusals are { error, message }"
           }
         ]
       }
@@ -22343,23 +24671,8 @@
       },
       "post": {
         "responses": {
-          "201": {
-            "description": "Game session created",
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ServerSession"
-                }
-              }
-            }
-          },
           "400": {
-            "description": "Bad request",
+            "description": "subscription_sessions_retired: subscription sessions are retired. Start a credit server instead: POST /rest/credits/sessions",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -22410,21 +24723,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not found",
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlatformError"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Server error",
             "headers": {
@@ -22441,19 +24739,10 @@
             }
           }
         },
-        "description": "Create a new dedicated game session for the current user",
-        "summary": "Create a new game session",
+        "description": "Retired: always answers 400 with errors[0].code subscription_sessions_retired, and starts nothing. Every server now runs on credits, and a plan's monthly credits pay for it: start a credit server instead with POST /credits/sessions (sessions.createCredit, same body). Subscription sessions that already exist can still be listed, stopped, renamed, rescheduled, cancelled and deleted with the other /subscriptions/sessions routes.",
+        "summary": "Retired: create a subscription session",
+        "deprecated": true,
         "operationId": "sessions.createSubscription",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCreditSessionRequest"
-              }
-            }
-          }
-        },
         "tags": [
           "Game-server sessions"
         ],
@@ -22472,12 +24761,12 @@
           {
             "lang": "Shell",
             "label": "curl",
-            "source": "# Billed to a server subscription. Most studios start credit sessions (POST /credits/sessions).\ncurl -X POST 'https://splattervault.com/rest/subscriptions/sessions' \\\n  -H \"X-API-Key: $SV_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"gameTypeConfigKey\":\"YOUR_GAME_KEY\",\"region\":\"NYC3\",\"friendlyName\":\"Match 981\"}'"
+            "source": "# Retired: always answers 400 subscription_sessions_retired. Start a credit server instead: POST /credits/sessions.\ncurl -X POST 'https://splattervault.com/rest/subscriptions/sessions' \\\n  -H \"X-API-Key: $SV_API_KEY\""
           },
           {
             "lang": "TypeScript",
             "label": "TypeScript (@splattervault/server)",
-            "source": "// POST /subscriptions/sessions with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// Billed to a server subscription; most studios use credit sessions (sv.sessions.create).\nconst session = await sv.sessions.subscription.create({ gameTypeConfigKey: \"YOUR_GAME_KEY\", region: \"NYC3\", friendlyName: \"Match 981\" });"
+            "source": "// POST /subscriptions/sessions with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// Retired: sv.sessions.subscription.create answers 400 subscription_sessions_retired. Start a credit server instead:\nconst session = await sv.sessions.create({ gameTypeConfigKey: \"YOUR_GAME_KEY\", region: \"NYC3\", friendlyName: \"Match 981\" });"
           }
         ]
       }
@@ -23218,12 +25507,20 @@
       "description": "Where servers can run. GET /regions/areas lists the areas (such as us-east) a session's or a pool's region may name for the best available region inside them. POST /regions/nearest picks the region for a group of players before you start a session or claim a pool server (region AUTO on session create does the same). Both are public and rate limited per calling address; for a private game's own regions, GET /regions/areas needs your API key with gameKey. POST /regions/player-areas (your API key, 500 a minute per caller, not per address) places each player in the nearest of the areas you list, to queue players by area before starting a session there."
     },
     {
+      "name": "Server identity",
+      "description": "Match servers running current server software get a short-lived server identity token: an Ed25519 JWT, about an hour, renewed while the match runs, naming its session, game, organization, who started it (studio, league or player), build, area, address and port. Your game server sends it to your backend, which verifies it offline with GET /server-identity/keys (no credential) and checks aud = `sv-server:<your game id>`. The game server finds it in the file SV_SERVER_TOKEN_FILE names (read the file each time: SV_SERVER_TOKEN holds the token of the spawn only). The token proves which match server is calling, not that its game played fair; do not compare its ip with a request's source address (servers may send from another address)."
+    },
+    {
       "name": "Store",
       "description": "The game client's store: the catalog, the player's balances and items and history, buying with virtual currency, using items up, and Meta Quest purchases. Every change takes an Idempotency-Key."
     },
     {
       "name": "Player data (studio backend)",
       "description": "Read and write any player's data and the game's data from your backend, resolve your ids to player ids, import, and follow erased players. An organization API key only."
+    },
+    {
+      "name": "Player servers (studio backend)",
+      "description": "Let your players start servers from your own site, on their own SplatterVault credits. You connect a player once: you ask for a link (player-connect), send the player's browser to it, and trade the code they come back with (player-connect/exchange). After that you start, list and stop that player's servers. The player picks a monthly limit, can see and stop the servers, and can change or turn off spending at any time (Settings, Connected games). An organization API key with the permission Start servers for connected players; the game must have Player servers turned on in the game console. Refusals carry { error, message }, and insufficient_credits also a buyUrl."
     },
     {
       "name": "Player sign-in (studio backend)",
@@ -23235,11 +25532,11 @@
     },
     {
       "name": "Game-server sessions",
-      "description": "Start, list, rename, reschedule and stop game-server sessions paid with credits or a subscription, list your server pools and claim a warm server from one, and read the launch arguments a session may set: the routes the Unity SDK and @splattervault/server call. A website sign-in, a personal API key or an organization API key; these routes refuse in the platform's own error shape (PlatformError), and a platform ban as PlatformBanRefusal (403). Their refusals carry no stable code: key your handling on the HTTP status and show message (PlatformError.name is the kind of error, e.g. CONFLICT, not a code to rely on). The API sets no rate limit of its own on these routes: they never answer 429."
+      "description": "Start, list, rename, reschedule and stop game-server sessions paid with credits or a subscription, list your server pools and claim a warm server from one, and read the launch arguments a session may set: the routes the Unity SDK and @splattervault/server call. A website sign-in, a personal API key or an organization API key; these routes refuse in the platform's own error shape (PlatformError), and a platform ban as PlatformBanRefusal (403). Their refusals carry no stable code: key your handling on the HTTP status and show message (PlatformError.name is the kind of error, e.g. CONFLICT, not a code to rely on). The one exception is an organization API key's own limits, which the organization may set on the key (all off by default): those refusals add `code`, api_key_ip_not_allowed (403, on any route), api_key_game_not_allowed and api_key_size_not_allowed (403), api_key_concurrency_limit and api_key_rate_limit (429, with Retry-After). Apart from those, the API sets no rate limit of its own on these routes: they never answer 429."
     },
     {
       "name": "Billing",
-      "description": "Credit balances, usage and subscriptions, yours or an organization's (the Unity SDK's billing reads). Their refusals carry no stable code: key your handling on the HTTP status and show message (PlatformError.name is the kind of error, e.g. CONFLICT, not a code to rely on). The API sets no rate limit of its own on these routes: they never answer 429."
+      "description": "Credit balances, usage and subscriptions, yours or an organization's (the Unity SDK's billing reads). Their refusals carry no stable code: key your handling on the HTTP status and show message (PlatformError.name is the kind of error, e.g. CONFLICT, not a code to rely on). The one exception is an organization API key's own limits, which the organization may set on the key (all off by default): those refusals add `code`, api_key_ip_not_allowed (403, on any route), api_key_game_not_allowed and api_key_size_not_allowed (403), api_key_concurrency_limit and api_key_rate_limit (429, with Retry-After). Apart from those, the API sets no rate limit of its own on these routes: they never answer 429."
     }
   ],
   "servers": [

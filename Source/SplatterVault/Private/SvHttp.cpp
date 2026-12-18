@@ -43,6 +43,30 @@ namespace
 	}
 }
 
+void FSvCancelHandle::Cancel()
+{
+	if (bCancelled) return;
+	bCancelled = true;
+	// A callback may complete a future whose continuation uses this handle again: run the list as it is now.
+	TArray<TFunction<void()>> Run = MoveTemp(Callbacks);
+	Callbacks.Reset();
+	for (TFunction<void()>& Then : Run)
+	{
+		if (Then) Then();
+	}
+}
+
+void FSvCancelHandle::OnCancel(TFunction<void()> Then)
+{
+	if (!Then) return;
+	if (bCancelled)
+	{
+		Then();
+		return;
+	}
+	Callbacks.Add(MoveTemp(Then));
+}
+
 bool FSvHttpResponse::IsRedirectOf(const FString& RequestedUrl, const FString& EffectiveUrl)
 {
 	if (EffectiveUrl.IsEmpty()) return false;
@@ -75,6 +99,32 @@ FSvHttpResponse FSvHttpResponse::Failed(ESvTransportFailure InFailure)
 	return R;
 }
 
+namespace
+{
+	/** Completion state shared by the request callback and the cancel callback: whichever comes first completes, once. */
+	struct FSvSendState
+	{
+		TFunction<void(const FSvHttpResponse&)> OnComplete;
+		bool bDone = false;
+
+		void Complete(const FSvHttpResponse& Response)
+		{
+			if (bDone) return;
+			bDone = true;
+			TFunction<void(const FSvHttpResponse&)> Run = MoveTemp(OnComplete);
+			OnComplete = nullptr;
+			if (Run) Run(Response);
+		}
+	};
+
+	FSvHttpResponse CancelledResponse()
+	{
+		FSvHttpResponse R = FSvHttpResponse::Failed(ESvTransportFailure::Network);
+		R.bCancelled = true;
+		return R;
+	}
+}
+
 void FSvUnrealHttpTransport::Send(const FSvHttpRequest& Request, TFunction<void(const FSvHttpResponse&)> OnComplete)
 {
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
@@ -92,9 +142,17 @@ void FSvUnrealHttpTransport::Send(const FSvHttpRequest& Request, TFunction<void(
 	Req->SetTimeout((float)Timeout);
 	const double Started = FPlatformTime::Seconds();
 
+	const TSharedRef<FSvSendState> State = MakeShared<FSvSendState>();
+	State->OnComplete = MoveTemp(OnComplete);
+	if (Request.Cancel.IsValid() && Request.Cancel->IsCancelled())
+	{
+		State->Complete(CancelledResponse());
+		return;
+	}
+
 	const FString RequestedUrl = Request.Url;
 	Req->OnProcessRequestComplete().BindLambda(
-		[OnComplete = MoveTemp(OnComplete), Started, Timeout, RequestedUrl](FHttpRequestPtr Sent, FHttpResponsePtr Response, bool bConnected)
+		[State, Started, Timeout, RequestedUrl](FHttpRequestPtr Sent, FHttpResponsePtr Response, bool bConnected)
 		{
 			if (bConnected && Response.IsValid() && Response->GetResponseCode() > 0)
 			{
@@ -116,7 +174,7 @@ void FSvUnrealHttpTransport::Send(const FSvHttpRequest& Request, TFunction<void(
 					const FString Value = Line.Mid(Colon + 1).TrimStartAndEnd();
 					if (!Name.IsEmpty()) Out.Headers.Add(Name, Value);
 				}
-				OnComplete(Out);
+				State->Complete(Out);
 				return;
 			}
 			// No answer. A send that ran the whole timeout is a timeout; newer engines also say so directly.
@@ -124,7 +182,22 @@ void FSvUnrealHttpTransport::Send(const FSvHttpRequest& Request, TFunction<void(
 #if !UE_VERSION_OLDER_THAN(5, 5, 0)
 			if (Sent.IsValid() && Sent->GetFailureReason() == EHttpFailureReason::TimedOut) bTimedOut = true;
 #endif
-			OnComplete(FSvHttpResponse::Failed(bTimedOut ? ESvTransportFailure::Timeout : ESvTransportFailure::Network));
+			State->Complete(FSvHttpResponse::Failed(bTimedOut ? ESvTransportFailure::Timeout : ESvTransportFailure::Network));
 		});
+	if (Request.Cancel.IsValid())
+	{
+		// Holds the request weakly and the state strongly: a cancel after completion changes nothing, and a late
+		// answer after a cancel is dropped by State (it already completed).
+		const TWeakPtr<IHttpRequest, ESPMode::ThreadSafe> WeakReq = Req;
+		Request.Cancel->OnCancel([State, WeakReq]()
+		{
+			if (State->bDone) return;
+			State->Complete(CancelledResponse());
+			if (const TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> Live = WeakReq.Pin())
+			{
+				Live->CancelRequest();
+			}
+		});
+	}
 	Req->ProcessRequest();
 }

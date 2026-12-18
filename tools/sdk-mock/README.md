@@ -7,8 +7,8 @@
 
 A local, stateful, dependency-free (Node 18+, ESM, `node:http`) mock of the **player-facing** studio API: every
 operation of the API description tagged `Player sign-in`, `Player data` or `Store` that a game client may call
-(`playerToken` or no credential), the public region areas (`GET /regions/areas`) and the keyed player areas
-(`POST /regions/player-areas`), mounted under `/rest`. Where the API reference leaves a behaviour open, the mock
+(`playerToken` or no credential), the public region areas (`GET /regions/areas`), the keyed player areas
+(`POST /regions/player-areas`) and the keyed ready times (`GET /regions/ready-times`), mounted under `/rest`. Where the API reference leaves a behaviour open, the mock
 does what the real API does; the differences are listed below.
 
 From the repository root (in the Unity SDK the folder is `Tools~/sdk-mock`, which Unity does not import):
@@ -107,7 +107,9 @@ Regions (public): `GET /regions/areas` (`gameKey`, `for=sessions|pools`; `Cache-
 
 Regions (keyed): `POST /regions/player-areas` (any `X-API-Key` or `Authorization` header counts as signed in; none is
 401). It reads `areas` as the API does (`US_EAST`, `us east` and `us-east` are the same area; one listed twice is
-400) and answers each address in request order. The mock has no GeoIP and **does not compute distance**: it places
+400; `latam` is accepted) and answers each address in request order. Without `areas` it chooses among all eight areas,
+`latam` last: the API lists `latam` by default only while one of its cities is switched on, and the mock's are (its
+test game uses them). A placed address in `latam` gets region `VSAO`. The mock has no GeoIP and **does not compute distance**: it places
 `203.0.113.x` in `us-east` (US) and `198.51.100.x` in `europe` (DE). A placed address is always `located: true`: its
 own area when listed, else the first listed area (the API answers the nearest listed one), with that area's first
 region. Any other address is not placed: `located: false`, the first listed area, `region` and `countryCode` null.

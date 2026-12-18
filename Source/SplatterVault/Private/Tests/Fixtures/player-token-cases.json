@@ -1,0 +1,2160 @@
+{
+ "generatedBy": "Node SDK @splattervault/server 0.8.0 (3ac13cc) PlayerTokenVerifier, fixed keys",
+ "jwks": {
+  "keys": [
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "bDfABak0bo12X4cChoskyr7iGHKdHXDEHnpjEW8enC4",
+    "kid": "6a17109cfc381cba",
+    "alg": "EdDSA",
+    "use": "sig"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "valid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAwMCJ9.7MRiu0n1ZtsGIbdkLmUJmP2wJfarQKMgEgMit1qNf0QUT4zPyorKwCgY9L_YJWgPInF5-JQogk2XJrSkJmG4Ag",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000000"
+   }
+  },
+  {
+   "name": "valid personal game",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJnYW1lOjQyIiwiZ2FtZSI6NDIsImdrIjoibXktZ2FtZSIsIm9yZyI6bnVsbCwiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDAxIn0.CH3cl3BX160DY3vG6mvtJ_Zji_6_jKYDGUbP3pvA8koD5Yg5yEJEclCaTYRWbXB-jA73UkCYdAgHZtivAv4QCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "game:42",
+    "game": 42,
+    "gk": "my-game",
+    "org": null,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000001"
+   }
+  },
+  {
+   "name": "valid studio sign-in, no app",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdHVkaW8iXSwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMDIifQ.swlKZG5D_d7xSvN_E-f0xQOy1DOBv9Kv5IMX2yPMQrL30rkqXIJxXiGtpUKOay0hI95p0zuiGfP0ZpxgSrZODA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "studio"
+    ],
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000002"
+   }
+  },
+  {
+   "name": "valid future method",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJlcGljIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDAzIn0.0DypExHPVawT-ptaRnvphh-sgC_IsJ1RzK8DVg7j_2Lgxx-TcQMSyyiJNqcmlSaMbLdGTs7qm4smjvxbK28iCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "epic"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000003"
+   }
+  },
+  {
+   "name": "valid two games list",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQzIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQzLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAwNCJ9.v44wWIZZS1MoNePfV5LAXFZ9hmBttgWK437fH1c4A4Ko8h8qtaoqXhgH8ifL0HRMrmwxgv1PDJAZ_055Ij7qAQ",
+   "gameIds": [
+    42,
+    43
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:43",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 43,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000004"
+   }
+  },
+  {
+   "name": "another game",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQzIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQzLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAwNSJ9.IUDjsp1PIdL9XqMQw8KwY3nGNYbTtF4n3SbQgfihWLDTGYd7G6-0I6Kr_P9PiA859TzRszXWXw7cZnAi37UIDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "audience",
+   "message": "the token is for another game"
+  },
+  {
+   "name": "expired at tolerance edge (ok)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAwNiJ9.NrFXx8wdSaXSsgmPSpVrorp6ioHD9DsRFF-FxIeXkpSEC-OHv0ecsz4Lni6Cw1YT_r54tIIdsytoF4PRZC7WBg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794708030000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000006"
+   }
+  },
+  {
+   "name": "expired past tolerance",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAwNyJ9.EyPaqDPrFoBh-gMANvPvGJAjGLfsyHLYiV7ML8tMsewlyRXzJ7WclgYFIZxENwcZdsVRUsJWUtfvAzoIiZ2ZCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794708031000,
+   "ok": false,
+   "code": "token_expired",
+   "reason": "expired",
+   "message": "Token expired"
+  },
+  {
+   "name": "expired 999ms past edge (still ok)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAwOCJ9.2d8CxzNM-7_XoOjU1p5w-5gFUyZlGCLuWajOZWs2acdWgsfcHQtFod8PXfrEa6VZXiCZpSUg1V-7jo4aTxKiAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794708030999,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000008"
+   }
+  },
+  {
+   "name": "iat +30 (ok)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MzAsImV4cCI6MTc5NDcwODAzMCwianRpIjoiZml4dHVyZWp0aTAwMDAwOSJ9.P0jlIiopFA8r_BMi9rySK7qp3AoWWJFZLZvdvXBt48GK7ICNkZK-h_clLIq8bJ6YYAfHjPFW_po4u6CnNM9mCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704430,
+    "exp": 1794708030,
+    "jti": "fixturejti000009"
+   }
+  },
+  {
+   "name": "iat +31",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MzEsImV4cCI6MTc5NDcwODAzMSwianRpIjoiZml4dHVyZWp0aTAwMDAxMCJ9.HsSfgzmdZWo-UrdPoylj17HPUmqCSqELR6G-GdfqHRj8IhwnB0TFP7Rtx0OE7Y4UgFviDM_7ZGtLrVzSDlVxAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "not_yet_valid",
+   "message": "the token was issued in the future (check the server clock)"
+  },
+  {
+   "name": "nbf",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAxMSIsIm5iZiI6MTc5NDcwNDM5MH0.NyxvtY1MC6eq3RbUgRNngYuZ9MREcwHhoq2CusuhjQv7TKojeD_-GuWgAShYdivxwbR6HCQ_cAR5tww9VzOcBg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "player tokens carry no nbf"
+  },
+  {
+   "name": "nbf null",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAxMiIsIm5iZiI6bnVsbH0.znr0RDeQhzSiC0GaWrb4WXRpAcHQMpIEL_XnweYeNcVCkpv5zQ-32RM8Bfcqf_YS1WNQygSydE7r1bfZqjqlDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "player tokens carry no nbf"
+  },
+  {
+   "name": "lifetime 3601",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMSwianRpIjoiZml4dHVyZWp0aTAwMDAxMyJ9.3lGvcYmODXgPE1PqAZufFNnjeH3FF_sAX-TX0aVwsU67yoaUarToIX8aTFq8pGf0yHdZPVXG89RXxeM2D02kDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "lifetime",
+   "message": "the token's lifetime is not one the API issues"
+  },
+  {
+   "name": "lifetime 0",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwNDQwMCwianRpIjoiZml4dHVyZWp0aTAwMDAxNCJ9.1CmBBMzOfM73BzdkEGJWyIwN8ysjDeG5gs8rTovu9A0aL17bsW0he3O8TIk9_xyb0ajIcPb8iQK6s02mZyk_Dw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "lifetime",
+   "message": "the token's lifetime is not one the API issues"
+  },
+  {
+   "name": "lifetime negative",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwNDM5OSwianRpIjoiZml4dHVyZWp0aTAwMDAxNSJ9.DJPozXENu1mxOLB2goxJJt3XmL1YzhYcPkz5GBMYWQYQiFmvqEw6vr1QfcgZiPv-w6gAcC_GUgEIvXeLkjwEAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "lifetime",
+   "message": "the token's lifetime is not one the API issues"
+  },
+  {
+   "name": "exp string",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6IjE3OTQ3MDQ0NjAiLCJqdGkiOiJmaXh0dXJlanRpMDAwMDE2In0.scXstoKo7wZVC-kWmLRuN0wnH16HhSGFdn0xsgOxwE85moUj_55VSb0KdOSHzlRseZ0kHmkvrVxwhE-T5EG4Cw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "iat and exp must be integers"
+  },
+  {
+   "name": "iat float",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAuNSwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDE3In0.7_UAHAlPxlO3ZMreiLpq04LWJ3DqXPTWY1VHHOApu1UkbjwkNdRWJSM3gbI1bstJy9FImJb_HkgGSLICe5EZDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "iat and exp must be integers"
+  },
+  {
+   "name": "iat unsafe",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjkwMDcxOTkyNTQ3NDA5OTMsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAxOCJ9.Vp3FHtbVN8XO_bPM4twBhVONq-smKT5U7tXnXj7rFMrCp1v3QlkmGwIwDFTna5vUWUlf9-hwF7FncqGJAGxKBg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "iat and exp must be integers"
+  },
+  {
+   "name": "iat written 1.0-style (JS integer)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAuMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDE5In0.67dF-tWAE97_PY2r98Q-aHpXHYyI29VOd1icDxLYMcq9QwtJFi0bEPj9OdZ5mXBBYlQx1BM1cEs7oVaqK-V0BQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000019"
+   }
+  },
+  {
+   "name": "game written 4.2e1",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQuMmUxLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAyMCJ9.GaYFQqEzEYZF9gjdUwCd7P3zvbYddJ6OjEk2fWiefG4O3ASdDLVHbDC3AGbXb-Kjmp1EFkTdkk2eKwodOvrjBw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000020"
+   }
+  },
+  {
+   "name": "org written 7.000",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcuMDAwLCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMjEifQ.c66PQNlEdyJbvdLWfwfGzBD6-aa3pKpTGoBAWinUebjjnQ6VEcq-KLpQgwaNfzvn1jSul_1N72B13VQGpZ4NAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000021"
+   }
+  },
+  {
+   "name": "wrong iss",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJldmlsIiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAyMiJ9.LTFiuE6u3W5wlPlfGab5Rsv785CnEd8rs4oYiDL7uNKu29Abu7zpGTv1PNbdJ8UqWarZxxjllprjlnKBjyt4Bg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "issuer",
+   "message": "not a SplatterVault player token"
+  },
+  {
+   "name": "aud array",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjpbInN2LXBsYXllcjo0MiJdLCJzdWIiOiI4ZjE0ZTQ1Zi1jZWVhLTQ2N2YtYThmMS0yYTBlM2Y1YjFjOWQiLCJzY29wZSI6Im9yZzo3IiwiZ2FtZSI6NDIsImdrIjoibXktZ2FtZSIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDIzIn0.YUSnQlh6dDcGG7_pQFPEEXlCf9yNAdnR_ZQp1_QdTmlkrQdO43dXWQmdnRKP3_i8tTeuPBqF8fTGn6dzaM8xAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "issuer",
+   "message": "not a SplatterVault player token"
+  },
+  {
+   "name": "aud other game",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQxIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAyNCJ9.e2dMB6iKrKXefofIKGYPTm3vBg4nnWnXljVTPobT66mCniw0LJ7IxTs4svVbqMT9k-Pmc6tldmG6rEttJIDLAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "aud does not name the token's game"
+  },
+  {
+   "name": "aud missing",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0Iiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAyNSJ9.0L9eM2NJ5yNDIYLYB9XHo9LPiaj83dRPifsvtvEyPb2AJnJTr-rNPPoJD6nYa3Wt3OhWRXa8sKnK49Ivi_rYDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "issuer",
+   "message": "not a SplatterVault player token"
+  },
+  {
+   "name": "sub upper",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOEYxNEU0NUYtQ0VFQS00NjdGLUE4RjEtMkEwRTNGNUIxQzlEIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAyNiJ9.7aHfUdNRb8wsQ8j-Nqy5RFEJidjL7_cvN3BtL56zIH0N4JjKkS-UnXQuHPiZVc_p9p3wlfMCpPCn6vzDbotRBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's sub claim is not valid"
+  },
+  {
+   "name": "sub not uuid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoibm90LWEtdXVpZCIsInNjb3BlIjoib3JnOjciLCJnYW1lIjo0MiwiZ2siOiJteS1nYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMjcifQ.plixCzCKJBMW1Kj6oFqIJ8YoZTU0OBRRwI6v0QgxibTLneY7cI-dM644AS-Ldf8iXhqzTPsuctOgv_Q5mH5LCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's sub claim is not valid"
+  },
+  {
+   "name": "sub uuid + newline",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkXG4iLCJzY29wZSI6Im9yZzo3IiwiZ2FtZSI6NDIsImdrIjoibXktZ2FtZSIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDI4In0.cVRh1LZBubBv7rYXQB-fucVokqXN8bYnzKqbFa-8hEDtsxrhlBbnbUpIcgVzLQ5r-GSW-hVKz3Mwb80q1NjVDw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's sub claim is not valid"
+  },
+  {
+   "name": "scope org mismatch",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6OCIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAyOSJ9.TaZGfrCA3WRwjwVIhQvyRch4aPtknTaTDZNkxZEH-XbFwCmRC7E29Z14j9Xo8NmEhwSUdvKEJu2bUACJIN8PCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope/org/game claim is not valid"
+  },
+  {
+   "name": "scope team",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJ0ZWFtOjciLCJnYW1lIjo0MiwiZ2siOiJteS1nYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMzAifQ.DwupRK3X8MWX0oC8RJeIKPNJcxRoD7OuOFVoCZLu9U0UAK4pLQMZHSPOp6Vx2fdfjWdp5WvI1mfKXANQqmCPDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope claim is not valid"
+  },
+  {
+   "name": "scope leading zero",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6MDciLCJnYW1lIjo0MiwiZ2siOiJteS1nYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMzEifQ.LPrU49Lv3AJEdUyksjqflyZTrI0xJwGVL6Q1_vZuUL0RUlh6EBt_7RhEXvYS2BM9y4aN_6LTMmFA5_RyTVaTCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope claim is not valid"
+  },
+  {
+   "name": "scope too big",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6MjE0NzQ4MzY0OCIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjIxNDc0ODM2NDgsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAzMiJ9.GO3QJeqNFeH6bnCB0kgs4aD7v_2CFsFlTktNNo9QizQ3Ghbb0FBrdnUqr7tg6g12dFmvf-qgqEDm6LJVildTCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope claim is not valid"
+  },
+  {
+   "name": "scope max int32",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6MjE0NzQ4MzY0NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjIxNDc0ODM2NDcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAzMyJ9.lqGc9rDDYTqCD41b2t8Cd3rxkkf_aEOCZPzM9In29AAJW_bTuHkfMofYn4WnNHkQhmRcW5zH7coF7ZvKo-OVBA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:2147483647",
+    "game": 42,
+    "gk": "my-game",
+    "org": 2147483647,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000033"
+   }
+  },
+  {
+   "name": "scope game but org set",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJnYW1lOjQyIiwiZ2FtZSI6NDIsImdrIjoibXktZ2FtZSIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDM0In0.qMufRIDzyraXGAGPQn4ZAX6loMoOZhxSA2fwFY-S4DCGdTjm3Dd5m6DOgVncD0btiAMsx0f-mkA8hoEMfbBRCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope/org/game claim is not valid"
+  },
+  {
+   "name": "scope game other id",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJnYW1lOjQxIiwiZ2FtZSI6NDIsImdrIjoibXktZ2FtZSIsIm9yZyI6bnVsbCwiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDM1In0.NoM4MLcKqRAVnf3bAvKGPl75cUZ2Q8oLImyP78cCQrLjO_iPfs3jxJosKwWSZRCYCi110w5nfTJKlMwcY-QOCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope/org/game claim is not valid"
+  },
+  {
+   "name": "org 0",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6MCIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjAsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDAzNiJ9.2dNJU-stxvM6a8XfISJLmuYVThbiCVQ_s9a9SEpbWzMnsLnXucR9TeoR4T_V86GwzX2CJrF7q88yLKxGrh4gDw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope claim is not valid"
+  },
+  {
+   "name": "org missing",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMzcifQ.8erT-tzusAp7mRutsUEPmB1L3D3NEOvM8XaZpIEfVifeYLXhW7byfMtkzH7zYdtdXHm3-iKXUaW0O3QIUgA4Aw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's org claim is not valid"
+  },
+  {
+   "name": "org string",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOiI3IiwiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDM4In0.hekIYSJPi6CcxWnK3eM3k0v9--vogg1XPKANeQm-s7uqc2ynmfeTBSBYKgDskyOE7G-ffW0fL8asCEowvyhrDw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's org claim is not valid"
+  },
+  {
+   "name": "game 0",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjAiLCJzdWIiOiI4ZjE0ZTQ1Zi1jZWVhLTQ2N2YtYThmMS0yYTBlM2Y1YjFjOWQiLCJzY29wZSI6Im9yZzo3IiwiZ2FtZSI6MCwiZ2siOiJteS1nYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwMzkifQ.kdQLgSsnduypfSrYJaqWopgx1NmDFAK31KA4p6dqbOR9T9JNDfVDP7Tot0jGl7k94WGXJraImvd5J6ei2nCGDw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's game claim is not valid"
+  },
+  {
+   "name": "game string",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOiI0MiIsImdrIjoibXktZ2FtZSIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDQwIn0.9bU6yfEOd5mft9Gb8UtG4form2sqlT56-kzmpznxs_E7GA7dJ-syx5c6xZD-udBm0agyyNlodxOC7APY-g3UCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's game claim is not valid"
+  },
+  {
+   "name": "game too big",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjIxNDc0ODM2NDgiLCJzdWIiOiI4ZjE0ZTQ1Zi1jZWVhLTQ2N2YtYThmMS0yYTBlM2Y1YjFjOWQiLCJzY29wZSI6ImdhbWU6MjE0NzQ4MzY0OCIsImdhbWUiOjIxNDc0ODM2NDgsImdrIjoibXktZ2FtZSIsIm9yZyI6bnVsbCwiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDQxIn0.NKuTMfInPW0zxC04Vyem0LpVxVEZjJmkzGIsAzR-Nw1uvgivJb9Nr98PX9DjFi_30PKuknF3c2BZ1gw-9cAECQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's scope claim is not valid"
+  },
+  {
+   "name": "gk 255",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Inh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eCIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDQyIn0.sRanO5qD2Hnflz-bWAovMJV3RhJJOLz5tKXKRLZjwtflVcHePgqNDQnOiMfBwzhOPZn8r93yOlwaas1Kt9ZUBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000042"
+   }
+  },
+  {
+   "name": "gk 256",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Inh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHgiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA0MyJ9.Tuuv-rgu7c6ww-jYVDXS4VHKeo-WzmHga5tWjC7kraVWrghzCzxMUMFkGYL2ZoRvQypMldOBayEIZgnqqEeQCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's gk claim is not valid"
+  },
+  {
+   "name": "gk astral 128 (256 code units)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6IvCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iA8J-YgPCfmIDwn5iAIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwNDQifQ.tUkBCsYqvIC5icVikWP2EFwuDAWzA0R3ti4OblycgTVLzB9C63UVmCdZJMDRXXpwMdz9bT5hUtmQXMn4YDF8Dg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's gk claim is not valid"
+  },
+  {
+   "name": "gk missing",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA0NSJ9.wIV-fspsT3S5pI-Prw1LqwJYv9XquudZ4NGOBjNbs1prU4MTm5ZyJJbUTdEJLlZypa-hYsL88bOor1QEj845Dw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's gk claim is not valid"
+  },
+  {
+   "name": "gk date-like",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6IjIwMjYtMTEtMTVUMDE6MDA6MDAuMDAwWiIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDQ2In0.1TqxRNaWyB4sT6r2LAXcZmIAIXW8ghIOeERsZDSUoT1iz45J_bjPldRAOtpgGawkVOMPiHQopBIRA6NSW3wMCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "2026-11-15T01:00:00.000Z",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000046"
+   }
+  },
+  {
+   "name": "jti short",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoic2hvcnQifQ.qAgThR6F7sDiX_Iv98RDM6oGeFZzbN-im2AqxrUxQifYVXUTNTgUdHw6uE9nDvt8t4H5-vfvxt_p6DdFgh8KCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token has no valid jti"
+  },
+  {
+   "name": "jti 64",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9.cpvjDaE4MzWUsO1neaiKTt0WNstB4rDUygHi7ucNzUqp80U2TjD_gGrBPlj_3saf35awUeySOTnYq5o-GTlPDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "jti 65",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifQ.-rLLqZPlV2ooZc3ljFuKwSekF-qFmvBF1jM30NeZC2KDss6335vyaoamJNPhp8rx9zlDt10Xy4r8lPaD9JUuDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token has no valid jti"
+  },
+  {
+   "name": "jti bad char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiYWJjZGVmZ2hpamtsbW5vcD0ifQ.gdmJNe6WjrA-CgKe5imvSuUizAfckKGLo2n1wTuguK5ZBFnygcIFoVHcIZ_zt9ui5rNyN-Jxwufl_Qr-1m5uBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token has no valid jti"
+  },
+  {
+   "name": "jti missing",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMH0.bihtHCnBkOTQgJvhjO57ElLqGfEzhSqIDDqrCKO4kOupTlvX4eXtPXwAk-3FfnFgJIUEDRoyz52ZZ4WcAND1DQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token has no valid jti"
+  },
+  {
+   "name": "amr string",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6InN0ZWFtIiwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwNTIifQ.3oUUHVOA8nFDU-99oot5hkh4e5py70ktVmWJkTZGrkt5cX2xZIkrKfGVchYqB8ytaXH4-i0pI4g2wnKxEOEcCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "amr two",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSIsIm1ldGEiXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwNTMifQ.cMrUZztdvwMGVIgJqL6-y9illO5K0l8gpxisaRGOMgGWVwkncrsW4nX2bohZU_pv33qHsRKPdpdJQ7WuMRpyAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "amr empty",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6W10sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDU0In0.gzVHWIutjHjiaINXFgFE6aPPHtRy-ckKyaDbWrCkpGnd7lAPG_bCNd9GC_sCoEloAlhxUcXq53t4iIp6_HdMAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "amr upper",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJTdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA1NSJ9.K4pxWQUDjyRcxPFad_dEKH7KWsB89R69Wm8Y2yea_mIgjeprOX4xpR6aSXHwpIL0O6qz3MnWyhPb4EZS_5wQAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "amr 32 chars",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA1NiJ9.KAyw7uh5nM13wh1yfrmWzhHY_jg5DaFy7rw7CbX1BBwaFtr3zWlFMQimBfpz710SdsTtcDa8IMx7kgw2se5bBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000056"
+   }
+  },
+  {
+   "name": "amr 33 chars",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwNTcifQ.hL6UmZUUifq9EBGzx-ieVtcu2lVu90mGWpRmQD_Wvu9i7eTq3M1KRulmxN0lD9qEGVrogZKl820h4ZQnvrCVCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "amr digit first",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyIxYWJjIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDU4In0.cm_J1YIAhNA5sZemmr1eCCac56-36kj99jdQND_ItITOMz-dKnTYYISxTmzZ4u2VZHF9UtVErb79sfBrvXt1DQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "amr number",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WzddLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA1OSJ9.6PtI1T_XPeW5OyMVPHCYNCM6Ve1IYP1UUBu_tFWbjhcCMA8d9hO3xV9KPRYknaXrgjorqlWxXgSAAxGOAENvBg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's amr claim is not valid"
+  },
+  {
+   "name": "app on studio",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdHVkaW8iXSwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwNjAiLCJhcHAiOiIxIn0.HclAhzrVxNDYdLlB8-_CnY0DLMybQaI0JMULWo-Voad4fpasQSL3mbKeKxyJrSsazk-g-KKXcsXqoKorKhWnBA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's app claim is not valid"
+  },
+  {
+   "name": "app with space",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiJoYXMgc3BhY2UiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA2MSJ9.c2f849l4NyVWRziTQAlD-pntlaSCE150vl-Yokad3fbxNAMT_jz82oA1NofpunmnS9krU9w-Ehf6a5kEBODHCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's app claim is not valid"
+  },
+  {
+   "name": "app 64",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwNjIifQ.LArlpqzrg8_nFjhRbFlGh48YAalGSX0J2uGNUnUTrr6pCXJUx_B2mZ_CjvetiAOnVRCUo2eHO7Djqb9zSkEvDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000062"
+   }
+  },
+  {
+   "name": "app 65",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDYzIn0.J9HqsUfLKy7eDZfI4Etzm3HG1W654BQ3U7WhKZkMqDR-N6aabizOb-F3Jm47hv-cuNACBFHTqBCRBkoD-XXlDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's app claim is not valid"
+  },
+  {
+   "name": "app empty",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiIiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA2NCJ9.POAIbnPWEiIiKfsuzv86WaGpkB2Im0Prvv5MLEfLMoc86MHs4yVX7j9ZnNfm5Zu33vqt639wJT8iX6xrvyjtDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's app claim is not valid"
+  },
+  {
+   "name": "app null",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOm51bGwsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDY1In0.lByQ2BKzChr_NMLUomd8UwVi8cNXMjvMiOAKosGCrRuogkXaIpCriXpnxe-zuQ-6QFP1Thbl81OKzdVMe7zQBw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's app claim is not valid"
+  },
+  {
+   "name": "app tilde+bang",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiIhfiIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDY2In0.aq8HO0nM1my0dsL02s9sTzbnUjod7cZvHBSs7DBY1Tokyclz_6rc43NK3eLx4AVdAX9B5AWSXT01jwd78zF0CA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "!~",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000066"
+   }
+  },
+  {
+   "name": "app non-ascii",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiLDqSIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDY3In0.WS84PU9O4fNzZc_bvXgXI_kFyPV9S29dwwguaPWi2bYsc16FmRY53Tqq_C2iBcSt468Mbx53FBjVnno_H88MDw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the token's app claim is not valid"
+  },
+  {
+   "name": "extra claim kept",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA2OCIsImV4dHJhIjp7Im5lc3RlZCI6WzEsMl19fQ.L_wKrZDbD-cay_6KnrnGp2g0OwpFtql7GnKNL24K__2QxiH6C0skpM9NcRJ5MwkgUZ1RIo_IncO__RV0DOm2AA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000068",
+    "extra": {
+     "nested": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "name": "claims array",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.WzFd.UPejqT4nW1_Uwvw1KOMMJn-XRbIIy3eqEiGtJx1T12z-egr0RG6tiUHQ9TMTz40KMwYvP5httzyN3KGsvTzyBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims not json",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.e25vdCBqc29u.5YEYFkXyU7c_NbHOq6Ow9wnG2oBQvXMV_fLwQ2UL-pwe2nh_MRHFQjmn3_UphNmM7h4jJTwmFwGxGUHL3G2ODA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims trailing comma",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA2OSIsfQ.ZtEWponurAXxHxu-WJj2EDGCylW3yXah2Cpwn4x9gnN249qK4XeAj9LzLLNZukT9PF2fjU2I0hpVFsvCBy0EDg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims comment",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3MCJ9Lyp4Ki8.q1xqE5F16dPUVNwvVEVnEX9Nc9t9PxiuC-dmq5CuV04FbzAcsVfY-pctWOgTGmfBN6aCwpIuSBlk7E3YhxVHBw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims single quotes",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eydpc3MnOidzcGxhdHRlcnZhdWx0JywiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3MSJ9.JV7a1YvRxi7rQ8zMhwLlp_p5VdrQ3LcXQ6j-DMm75yS9aHmkUCEXfBW-VzBV180QzQ7SJeeTzXZ4tEFZnkoDCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims BOM",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.77u_eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3MiJ9._czD6_o_hB2KRxlSkNrqfqnyfR0Y4lpcLG5f1Cp4mlycLY8VQ_eUttYRApR0Q_EDto1y31Dm2I5ov5Q25vqqBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims whitespace",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.IAoJewogICJpc3MiOiAic3BsYXR0ZXJ2YXVsdCIsCiAgImF1ZCI6ICJzdi1wbGF5ZXI6NDIiLAogICJzdWIiOiAiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwKICAic2NvcGUiOiAib3JnOjciLAogICJnYW1lIjogNDIsCiAgImdrIjogIm15LWdhbWUiLAogICJvcmciOiA3LAogICJhbXIiOiBbCiAgICAic3RlYW0iCiAgXSwKICAiYXBwIjogIjQ4MCIsCiAgImlhdCI6IDE3OTQ3MDQ0MDAsCiAgImV4cCI6IDE3OTQ3MDgwMDAsCiAgImp0aSI6ICJmaXh0dXJlanRpMDAwMDczIgp9DQo.8Skuc5aeNM1xDgNWlKQ2_JN_nLqFFZc_5J8s7DOK-ZzP2SO26-rFU0vJfX8oDVElAhp5DMeu2iSHKb-4HGc0AQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000073"
+   }
+  },
+  {
+   "name": "claims duplicate iss (last wins, evil)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3NCIsImlzcyI6ImV2aWwifQ.5HuNO0FPUY0l8-rFtg5GYj5xXe0HPhi2koeGK9cStxtBcBMBzgL_NG_Vg0occlVrKeNuSM9s-Kc6IVJ-PBtdBg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "issuer",
+   "message": "not a SplatterVault player token"
+  },
+  {
+   "name": "claims duplicate iss (last wins, good)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJldmlsIiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3NSIsImlzcyI6InNwbGF0dGVydmF1bHQifQ._RrtzA7esZhOFFXsAqdmDiGzaWHE4y2YOVhq0P6P4VzY6feeZg8uKWyPaR-Q5tm3D6ZTsntwvJz2bxLPdypoAg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000075"
+   }
+  },
+  {
+   "name": "claims NaN",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3NiIsIngiOk5hTn0.3K6SwOsib28p523gOONGBgjZ1Y8ks6xozHKEyoBLbOK6vQ_3qHPb0SMeAr-rTgm7tRJCu_xOOMUqyfcoJorIAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims leading zero number",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3NyIsIngiOjAxMn0.Hbq2ixpLI54QVbf9zQQV6R9TN48OFKreLNQe1N-hx_qLV21txW8bLwv46ptbIT_4_laVUIuzoIWKm7PZIo8lCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims huge exponent",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3OCIsIngiOjFlNDAwfQ.kEuP02Ja-9dsVBAB2dmZUXgc3nGAQj6LGu1bWvYbUrCmC9S2NfQp5FPEgoAZoAPnO_HnHT6wfVP-lLon-4RZAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000078",
+    "x": null
+   }
+  },
+  {
+   "name": "claims control char in string",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15CWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA3OSJ9.PO3hAt1M-rfTB77WTkZIsJUnbgeeU2A__Gx4YO3NDQFMPvTv_Px2cINI56r8a05wUQ-SXXJP63CsQDMu3TscAg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "claims",
+   "message": "the claims are not a JSON object"
+  },
+  {
+   "name": "claims lone surrogate escape",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Ilx1ZDgwMCIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDgwIn0.auNenosY2PaM8EsNrseUKYlw6jYvOvZZhiGHhuW8LrviIHVwjOJYMddKAMSqzBc6awAhducLye5zqUPM02JmCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "\ud800",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000080"
+   }
+  },
+  {
+   "name": "claims invalid utf8 ff fe",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15__5nYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwODEifQ.K5L_rMqRw-YQhtCyVnOP2bCMVMYwrRGqAebzLI17acArx0oBEeONI9AxuQPbVz8c4-SQZrkMlVQsfQjFBsHbBw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my��game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000081"
+   }
+  },
+  {
+   "name": "claims truncated utf8 e2 82",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im154oJnYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwODEifQ.BTDrGBCCfJCBOXpQvroCUwYEekJiCn0Km59MbAtieY7HDv6qE7HsbFBh9V2CtEurU7wL17ib9bR7F1bxwgCbCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my�game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000081"
+   }
+  },
+  {
+   "name": "claims overlong utf8 c0 af",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15wK9nYW1lIiwib3JnIjo3LCJhbXIiOlsic3RlYW0iXSwiYXBwIjoiNDgwIiwiaWF0IjoxNzk0NzA0NDAwLCJleHAiOjE3OTQ3MDgwMDAsImp0aSI6ImZpeHR1cmVqdGkwMDAwODEifQ.ybwPORiDpzFc8FnhtzOevwagYlKshYJ-14pPcKD_M1TyEa5duUUzrPU2rMMHFOTHhOZITGQDx-QVU4w43Ox-DA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my��game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000081"
+   }
+  },
+  {
+   "name": "claims surrogate utf8 ed a0 80",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im157aCAZ2FtZSIsIm9yZyI6NywiYW1yIjpbInN0ZWFtIl0sImFwcCI6IjQ4MCIsImlhdCI6MTc5NDcwNDQwMCwiZXhwIjoxNzk0NzA4MDAwLCJqdGkiOiJmaXh0dXJlanRpMDAwMDgxIn0.QrV9XBcPkHWRcVhNhpn9m1p37XRnh50IXclRJgcSrKl2m23E83RBPsyuvIN-E9Z5RhpxUe9Bpl3M8yUrFfxTAw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my���game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000081"
+   }
+  },
+  {
+   "name": "header alg none",
+   "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIiwia2lkIjoiNmExNzEwOWNmYzM4MWNiYSJ9.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4MiJ9.wQMbGcugx7J3f8gfoYj3iSKUK9Eavv7XK7N81a_qkbtINdMjklI_fh9Y71hzORqu3BOnWUASVvzjjOhm2iddCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header alg HS256",
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4MyJ9.9J67yHFczcTtnr1qUVMWzRDAulIF6w5Qr_pPp_xC-t3G7nnV3KwzBd7gKFansS0x4iiKnujBM5xdzpyU9R96Bw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header alg ES256",
+   "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4NCJ9.I_Kdrh-yEUPB9MDzlZ-tI6CdbfjlmzdwoPngbCQDSuBOOoM-TZzMlXfMNlzzzSBZvkyzYmbNvV6g-AYVC5VKCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header alg eddsa lower",
+   "token": "eyJhbGciOiJlZGRzYSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4NSJ9.Zk1S2t2AhNe6NkCgA6XFOY4clOPN6vRp60YPvIgrx6mpE9a918oBq8HZgIt5mCdnFgae3mZYA6dF-odURVKQAw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header typ at+jwt",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0K2p3dCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4NiJ9.Khi7nvuCcy-x1vE9acwHd5QnEU5x7o--1jnsT9CibduiqsIjWTeU3rZWxCtIalwHXXrCXuPHMMgpetg7qtVVAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's typ is not JWT"
+  },
+  {
+   "name": "header typ null",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6bnVsbCwia2lkIjoiNmExNzEwOWNmYzM4MWNiYSJ9.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4NyJ9.rz5REYqVJLcYbED2Nr-Xt13fWjIA6kIGvUhd6GA3koJjj7RaMN3NLcBtgwbySHTnl1B9ewEqce6Ue8Mao6luCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's typ is not JWT"
+  },
+  {
+   "name": "header typ jwt lower",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6Imp3dCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4OCJ9.xtpRxxS9HvKv2W7THUa_mzCRUw0jG-A4gwm1nAUd-8AcGusBbZsUNyXqyfqBTkzymGbjhVlywAtOzbaiUFElDw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's typ is not JWT"
+  },
+  {
+   "name": "header crit",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJjcml0IjpbImV4cCJdfQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA4OSJ9.47DvDpOkrMTSgix56Makqm8qe5ycTsq7KQFUdIIluqAg7C0znXAXfnQp3vT0Csha6w7PS1a1qzZVfHXk5usjDA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's header names keys or extensions it may not"
+  },
+  {
+   "name": "header crit null",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJjcml0IjpudWxsfQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5MCJ9.ySCaV2-lypO19i3ZosBRvKbHccGb8uf6BKWxkaDKnvaANN9hwSoH3hHt69NSCHG-1AUAGNuqpUKjp8WdP7CWDA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's header names keys or extensions it may not"
+  },
+  {
+   "name": "header jku",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJqa3UiOiJodHRwczovL2V2aWwifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5MSJ9.4USdbU6c0pI2FcgNzFCXMDeTApMAWNQHhzAZcr7Sh0b5cYdyblzqJjVGGVA4pcD9WIn4tCKK0SWBEu-tLgJ1CQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's header names keys or extensions it may not"
+  },
+  {
+   "name": "header jwk",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJqd2siOnsia3R5IjoiT0tQIiwiY3J2IjoiRWQyNTUxOSIsIngiOiJiRGZBQmFrMGJvMTJYNGNDaG9za3lyN2lHSEtkSFhERUhucGpFVzhlbkM0Iiwia2lkIjoiNmExNzEwOWNmYzM4MWNiYSIsImFsZyI6IkVkRFNBIiwidXNlIjoic2lnIn19.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5MiJ9.ZpO5O4A3iP5AbcgIyB1E9QRS5MDHRre_UgHNVvzf00Im2O2LNREphN6JXLji7G9kLvqPjqEz7xCwS14AY1YxBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's header names keys or extensions it may not"
+  },
+  {
+   "name": "header x5u",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4NXUiOiJodHRwczovL2V2aWwifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5MyJ9.ExVzwJC8S6v7kcwn1C7Grx_YFdgQm4QyswHsN3kxPGFAD3bbisr8sZT7U_bfHTm2lFuBBy4PZBaBFXNJwChPCA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token's header names keys or extensions it may not"
+  },
+  {
+   "name": "header x5c allowed",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4NWMiOlsiYWJjIl19.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5NCJ9.gJWSkm31OkSsj4Lz56TrA1Ow2euBSCXyAlUBPpZKQhUiKoWJ4JVsMgoaDwznzKj7f2PLiDj8H8woeLcm57-ADQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000094"
+   }
+  },
+  {
+   "name": "header kid upper",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZBMTcxMDlDRkMzODFDQkEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5NSJ9.FMSK1FlDiYTR1o8vbzaXcW5rLWd60YU8F4t3fHV-HbhGRkFILmCDw_UwZUZwwhff-p-hTMPpkNDHi2wUI_3DBw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token names no valid kid"
+  },
+  {
+   "name": "header kid number",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6N30.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5NiJ9.epO13lWoD5DhCD9_L_ZY_ggf8AxG9rvNI_Xp_CoTNq1GVQTPEuvfuFwbzk0zJYie-22pfMkNw7udpbXHBLP5Dg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token names no valid kid"
+  },
+  {
+   "name": "header kid newline",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmFcbiJ9.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5NyJ9.Ex5duVNZ3th4Pjn_dtA02DXHaSDGUeqaGWwLpaorAP75e-HmRuzaGhGWYCGsZuQ7LhjVxfqTVyu2tFaFqmUCCw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token names no valid kid"
+  },
+  {
+   "name": "header kid 15",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6ImExNzEwOWNmYzM4MWNiYSJ9.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5OCJ9.vn2SFKjuimxgbXpB7Vj3_70lfe7_o823TmY2VMH-VW5XtzHiJiaEym91pBlgCockk2GyEJf6csiZsl5CnZixBQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token names no valid kid"
+  },
+  {
+   "name": "header kid unknown",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjAxMjM0NTY3ODlhYmNkZWYifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDA5OSJ9.knbwWe33rVDmsku9kCQEdLyLN-fky-phpDlNaGGtvP9eOOkuIzrfLgk-VcSOrsE6_vKxb1YWS_CEySik1PGyAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "unknown_kid",
+   "message": "the token names a key SplatterVault does not publish"
+  },
+  {
+   "name": "header extra header field",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJjdHkiOiJ4In0.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwMCJ9.bTlbMH3fph5ktC2FXOKSd44WxfdpHbFPeQVUvQn6YL77EmBG_mrjGywiZYlsGVR9V7qzUiFRQkrZbr5vQ8F6Ag",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000100"
+   }
+  },
+  {
+   "name": "header no typ",
+   "token": "eyJhbGciOiJFZERTQSIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwMSJ9.cEHd2cKy7X7wr7g_YrVwlOutTgv8AQWBdzMmCvddVA1u1ucJVyrWLqA-Us7fuzzQwi2OQO4g0eGQp_AYKqrKAw",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000101"
+   }
+  },
+  {
+   "name": "header array",
+   "token": "W10.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwMiJ9.1qff4yfbxTZr96VMCUTTigimR1Je_KU_DWkDv4iRdEn7UWYY-XiagchbG4zu2hwXu-c0Cdp0-cRsRMEt2YqcDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header lenient json",
+   "token": "e2FsZzoiRWREU0EiLGtpZDoiNmExNzEwOWNmYzM4MWNiYSJ9.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwMyJ9.DiXiQYBZJUloQowHFYYtMubQT_oEgo4ZEQJidSKttOIvbcF1Q3INcNsTRo2ASw1J2wLxBXsjrcTCJcwKLd0cBg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header comment",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifS8v.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwNCJ9.pv8YR4LrgTkgKRx2cc76y0B0mRfSsDwpKvvvBnRpCn1G4m6eSxFiCEL7N4WoN2kYT9ObZbLyPOAVbDWO1LrgCg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header duplicate alg (last EdDSA)",
+   "token": "eyJhbGciOiJub25lIiwiYWxnIjoiRWREU0EiLCJ0eXAiOiJKV1QiLCJraWQiOiI2YTE3MTA5Y2ZjMzgxY2JhIn0.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwNSJ9.b2SWQflhWvbPbNdl4xWHpQ6GidED0-nKlVmnKislOtU6N50KPN61DDahkyboyav2R9nO7LiTP9UXxSD6OImNAQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000105"
+   }
+  },
+  {
+   "name": "header duplicate alg (last none)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJhbGciOiJub25lIn0.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwNiJ9.22dJHsvayqWzMOaJDenNN1CTer-iIFMRz2FtZZMIeXIC6FN8VK8Vs10k3SNaNaNS15FdFH6ZUewN3FOufo68BQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header BOM",
+   "token": "77u_eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwNyJ9.kUoBq8faZEA6UZH6O5IItIBmRtyfGTpPmXrnrWQ07igLLPCpAbk_bbNAvX-xUs4txN9fPWH1MkpOWN_razjUDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header deep nesting",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4IjpbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXX0.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwOCJ9.3pwEF1PsvZZwTweW1dilD2g34xHOrsmdCrbet4eEgscmxPzUQ-ZtscgR73LOpzI8IoPCUlRo9PKLFgHG-UnWDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000108"
+   }
+  },
+  {
+   "name": "header nesting 70",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4IjpbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXX0.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDEwOSJ9.rkDLV8qvoQaPFmOjmok-vnr1fTnhat5-o_g-Bbkx908cOqsChCEgcpuUolIf5eEaL3cUU3X6q0qG2Y6O7VK-BA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000109"
+   }
+  },
+  {
+   "name": "header nesting 60",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4IjpbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV19.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMCJ9.D5zGTJG0Q1-4MklT60J_UZRq-cGv6BxvXUBd3TBPcmCU-eGuAyXz9llz1SMhhpTrZ-3mjQgz15Kt66emKUunAA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000110"
+   }
+  },
+  {
+   "name": "signed by another key under this kid",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMSJ9.TntQU2ixLlIXHbb-kfy4aJ2WYxF7anqDDqW63dco1_VBVc_gnk9jskx0P_sxOaGFZ9IrSmHfgTysNd2Z2w3bAg",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature does not verify"
+  },
+  {
+   "name": "S+L twin",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBFHD0kqd6MqQkO5AsoAPPCFeqUvKhKNzRhxq0QkwisGQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature does not verify"
+  },
+  {
+   "name": "signature non-canonical last char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCR",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature is malformed"
+  },
+  {
+   "name": "signature extra char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature is malformed"
+  },
+  {
+   "name": "signature short",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCr",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature is malformed"
+  },
+  {
+   "name": "signature 85 chars",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisC",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature is malformed"
+  },
+  {
+   "name": "tampered claims",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature does not verify"
+  },
+  {
+   "name": "header part 4n+2 + extra chars (garbage bytes)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQAA.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  },
+  {
+   "name": "header part 4n (valid)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4IjoieSJ9.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMyJ9.o0WIJINTBBzMNLT0DT7QDDgIxkIlIaYWqXzAAtH4TWbsRES4fq8seFwdHc1OUGavKBb8SeRNrXkXQPfBjXPXBA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000113"
+   }
+  },
+  {
+   "name": "header part 4n + one extra char (len%4==1, signed over raw part)",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4IjoieSJ9A.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMyJ9.xePmtJsgpk7_lhpd0Bvh2NctXiT1HAdDtG2EGe_nv-wGGxcPHm2tIJUtTKrcTxaxcr7qgXgWkJ_Gs1Ou-7VPDQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": true,
+   "claims": {
+    "iss": "splattervault",
+    "aud": "sv-player:42",
+    "sub": "8f14e45f-ceea-467f-a8f1-2a0e3f5b1c9d",
+    "scope": "org:7",
+    "game": 42,
+    "gk": "my-game",
+    "org": 7,
+    "amr": [
+     "steam"
+    ],
+    "app": "480",
+    "iat": 1794704400,
+    "exp": 1794708000,
+    "jti": "fixturejti000113"
+   }
+  },
+  {
+   "name": "header part 4n + one extra char, signature of the original",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEiLCJ4IjoieSJ9A.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMyJ9.o0WIJINTBBzMNLT0DT7QDDgIxkIlIaYWqXzAAtH4TWbsRES4fq8seFwdHc1OUGavKBb8SeRNrXkXQPfBjXPXBA",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature does not verify"
+  },
+  {
+   "name": "claims part + extra char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9A.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "signature",
+   "message": "the signature does not verify"
+  },
+  {
+   "name": "empty",
+   "token": "",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "two parts",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "four parts",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ.x",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "padding char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ=",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "plus char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.+eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "space",
+   "token": " eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "newline at end",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ\n",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "empty middle part",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ..X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "non-ascii char",
+   "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IjZhMTcxMDljZmMzODFjYmEifQ.eyJpc3MiOiJzcGxhdHRlcnZhdWx0IiwiYXVkIjoic3YtcGxheWVyOjQyIiwic3ViIjoiOGYxNGU0NWYtY2VlYS00NjdmLWE4ZjEtMmEwZTNmNWIxYzlkIiwic2NvcGUiOiJvcmc6NyIsImdhbWUiOjQyLCJnayI6Im15LWdhbWUiLCJvcmciOjcsImFtciI6WyJzdGVhbSJdLCJhcHAiOiI0ODAiLCJpYXQiOjE3OTQ3MDQ0MDAsImV4cCI6MTc5NDcwODAwMCwianRpIjoiZml4dHVyZWp0aTAwMDExMiJ9é.X0sQf5rvNjVCAcFw86Mss3z156thuvoyD74jdDCraeBYSEfHjnt6UTNx7GhJBhSuFeqUvKhKNzRhxq0QkwisCQ",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "2049 chars",
+   "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "malformed",
+   "message": "not a player token"
+  },
+  {
+   "name": "2048 chars of base64url in 3 parts",
+   "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccc",
+   "gameIds": [
+    42
+   ],
+   "nowMs": 1794704400000,
+   "ok": false,
+   "code": "token_invalid",
+   "reason": "header",
+   "message": "the token is not signed with EdDSA"
+  }
+ ]
+}

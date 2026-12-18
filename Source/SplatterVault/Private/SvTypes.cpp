@@ -37,7 +37,9 @@ bool FSvError::IsTransient() const
 
 FString FSvError::ToString() const
 {
-	return FString::Printf(TEXT("%s (%d): %s"), Code.IsEmpty() ? (ErrorName.IsEmpty() ? TEXT("error") : *ErrorName) : *Code, Status, *Message);
+	FString Out = FString::Printf(TEXT("%s (%d): %s"), Code.IsEmpty() ? (ErrorName.IsEmpty() ? TEXT("error") : *ErrorName) : *Code, Status, *Message);
+	if (!RequestId.IsEmpty()) Out += FString::Printf(TEXT(" [request %s]"), *RequestId);
+	return Out;
 }
 
 bool FSvPlayerProfile::HasIdentity(const FString& Provider) const

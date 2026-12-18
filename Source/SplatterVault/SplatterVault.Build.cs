@@ -22,6 +22,8 @@ public class SplatterVault : ModuleRules
 			"JsonUtilities"
 		});
 
+		PrivateDependencyModuleNames.Add("Projects");
+
 		bool bOlderEngine = Target.Version.MajorVersion == 5 && Target.Version.MinorVersion <= 5;
 		if (Target.Platform == UnrealTargetPlatform.Win64 && Target.Version.MajorVersion == 5 && Target.Version.MinorVersion <= 3)
 		{

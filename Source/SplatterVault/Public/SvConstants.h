@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 
 /** The SDK's version (semver). */
-#define SPLATTERVAULT_SDK_VERSION TEXT("0.2.0")
+#define SPLATTERVAULT_SDK_VERSION TEXT("0.3.0")
 
 /** The ways a player signs in (the token's amr, and identities[].provider). */
 namespace SvProviders
@@ -79,4 +79,18 @@ namespace SvErrorCodes
 	 * refresh_invalid ends a sign-in.
 	 */
 	inline constexpr const TCHAR* SignInPaused = TEXT("sign_in_paused");
+	/**
+	 * The studio (keyed) client's name for RedirectRefused: the API answered with a redirect, and the answer was refused.
+	 * Unreal's HTTP stack may already have followed the redirect before the SDK could see it (it cannot be switched off), so
+	 * the request, the API key included, may have reached the redirect target. Detected on UE 5.5+ only (the keyed module's
+	 * floor); the player-side token verifier on UE 5.3-5.4 cannot detect a followed redirect at all. The player client says
+	 * redirect_refused for the same case.
+	 */
+	inline constexpr const TCHAR* RedirectNotFollowed = TEXT("redirect_not_followed");
+	/** The studio client's name for Cancelled: the caller aborted the call. The player client says cancelled for the same case. */
+	inline constexpr const TCHAR* Aborted = TEXT("aborted");
+	/** The studio client sent a write that got no clear answer: it may or may not have been applied (OutcomeUnknown is set). */
+	inline constexpr const TCHAR* OutcomeUnknown = TEXT("outcome_unknown");
+	/** The player or studio is banned (the API's refusal, kept as its own code by the studio client). */
+	inline constexpr const TCHAR* Banned = TEXT("banned");
 }

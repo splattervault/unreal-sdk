@@ -83,6 +83,8 @@ const REGION_AREAS = [
   { id: "oceania", label: "Oceania", regions: ["SYD1"] }
 ];
 const TEST_GAME_AREA_REGIONS = { "us-east": ["VMIA"] };
+// The test game's Latin America area (Vultr cities, sessions only): listed for the game alone, never for pools.
+const TEST_GAME_LATAM_AREA = { id: "latam", label: "Latin America", regions: ["VSAO", "VMEX", "VSCL"] };
 const SEED_GAME_DATA = [
   ["motd", "Welcome to the SplatterVault mock!"],
   ["config", { maxPlayers: 8, mode: "ffa" }],
@@ -1300,13 +1302,46 @@ export function createMock(options = {}) {
     const ownGame = use === "sessions" && ctx.headers["x-api-key"] !== undefined && state.cfg.gameActive &&
       (g === TEST.gameKey || g === String(TEST.gameId));
     const areas = REGION_AREAS.map((a) => ({ id: a.id, label: a.label, regions: [...a.regions, ...(ownGame ? TEST_GAME_AREA_REGIONS[a.id] ?? [] : [])] }));
+    if (ownGame) areas.push({ ...TEST_GAME_LATAM_AREA, regions: [...TEST_GAME_LATAM_AREA.regions] });
     return { status: 200, headers: { "Cache-Control": "private, max-age=300" }, body: { areas } };
+  });
+
+  // GET /regions/ready-times (keyed): per-region ready times for one game, named by gameTypeConfigId or gameKey (key or
+  // id). The mock has no session history: NYC3 has enough data, the other regions of the test game (SFO3, the Vultr
+  // city VMIA and the Latin America cities) do not, and a non-DigitalOcean one carries its estimate (VMIA 150 s, as the
+  // API's provider default; VSAO and VSCL 210 s, VMEX 180 s). Refusals are the platform's shape.
+  route("GET", "/rest/regions/ready-times", (ctx) => {
+    const err = (status, name, message) => ({ status, body: { name, message, status } });
+    if (ctx.headers["x-api-key"] === undefined && ctx.headers["authorization"] === undefined) {
+      return err(401, "UNAUTHORIZED", "Sign in or send an API key.");
+    }
+    const id = (ctx.query.get("gameTypeConfigId") ?? "").trim();
+    const key = (ctx.query.get("gameKey") ?? "").trim();
+    if (id === "" && key === "") return err(400, "BAD_REQUEST", "Name the game: gameTypeConfigId or gameKey.");
+    if (id !== "" && !/^[1-9]\d*$/.test(id)) return err(400, "BAD_REQUEST", "gameTypeConfigId must be a positive integer.");
+    const mine = state.cfg.gameActive && (id !== "" ? id === String(TEST.gameId) : key === TEST.gameKey || key === String(TEST.gameId));
+    if (!mine) return err(404, "NOT_FOUND", "Game not found.");
+    const none = { area: null, enoughData: false, medianSeconds: null, warmMedianSeconds: null, coldMedianSeconds: null, serverWaitingNow: false };
+    const estimated = (region, area, estimatedSeconds) => ({ region, ...none, area, estimatedSeconds, estimated: true });
+    return { status: 200, headers: { "Cache-Control": "private, no-store" }, body: {
+      windowDays: 14, minSessions: 5, computedAt: "2026-12-09T12:00:00.000Z",
+      regions: [
+        { region: "NYC3", ...none, area: "us-east", enoughData: true, medianSeconds: 12.4, warmMedianSeconds: 9.6, coldMedianSeconds: 66.2 },
+        { region: "SFO3", ...none, area: "us-west", serverWaitingNow: true },
+        estimated("VMIA", "us-east", 150),
+        estimated("VSAO", "latam", 210),
+        estimated("VMEX", "latam", 180),
+        estimated("VSCL", "latam", 210)
+      ] } };
   });
 
   // POST /regions/player-areas (keyed): places each address in one of the listed areas. The mock has no GeoIP and
   // computes no distance. It places 203.0.113.x in "us-east" (US) and 198.51.100.x in "europe" (DE); any other address
   // is not placed. Like the API, a placed address is always located: its own area when listed, else (where the API
-  // answers the nearest listed area) the first listed area. The region is the chosen area's first region. An unplaced
+  // answers the nearest listed area) the first listed area. The region is the chosen area's first region (for latam,
+  // VSAO: the API names a Vultr city only in latam, which has no DigitalOcean region). The areas are the API's eight,
+  // latam included; left out, the API lists latam only while one of its cities is switched on, and the mock's Latin
+  // America cities are on (its test game uses them), so the default is all eight, latam last. An unplaced
   // address gets the first listed area with a null region and countryCode. Areas are read as the API reads them (any
   // letter case, spaces or underscores for the dashes; answered canonical), and one listed twice is a 400. Refusals
   // are the platform's shape.
@@ -1318,7 +1353,8 @@ export function createMock(options = {}) {
     const b = ctx.body;
     if (!b || typeof b !== "object" || !Array.isArray(b.playerIps) || b.playerIps.length < 1 || b.playerIps.length > 100 ||
       !b.playerIps.every((x) => typeof x === "string")) return bad("playerIps must be 1 to 100 address strings");
-    const ids = REGION_AREAS.map((a) => a.id);
+    const known = [...REGION_AREAS, TEST_GAME_LATAM_AREA];
+    const ids = known.map((a) => a.id);
     // The API's parseAreaId: "US_EAST", "us east" and "us-east" are the same area.
     const areaId = (v) => (typeof v === "string" ? ids.find((id) => id === v.trim().toLowerCase().replace(/[\s_]+/g, "-")) ?? null : null);
     let areas = ids;
@@ -1333,7 +1369,7 @@ export function createMock(options = {}) {
         areas.push(id);
       }
     }
-    const firstRegion = (id) => REGION_AREAS.find((a) => a.id === id).regions[0];
+    const firstRegion = (id) => known.find((a) => a.id === id).regions[0];
     const players = b.playerIps.map((ip) => {
       const spot = ip.startsWith("203.0.113.") ? { area: "us-east", countryCode: "US" }
         : ip.startsWith("198.51.100.") ? { area: "europe", countryCode: "DE" } : undefined;

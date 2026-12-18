@@ -3,6 +3,64 @@
 All notable changes to the SplatterVault Unreal Engine plugin. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - unreleased
+
+Parity with the SplatterVault Node SDK 0.8.0 (and the Unity SDK 4.0.0-preview.9): game-server helpers, offline player
+token checks and the organization-key studio API. The player module keeps its public C++ signatures, Blueprint nodes,
+error codes and behaviour; every change to it is additive.
+
+### Added
+
+- **`SplatterVaultServer` module (UE 5.5+, `Server` and `Editor` targets only)**: the keyed client
+  `FSplatterVaultServerClient` (`FSplatterVaultServerClient::Create(FSvServerClientOptions, FSvError&)`) with the 59 keyed
+  operations of the Node SDK 0.8.0 operation table as typed calls with its retry rules: sessions (and subscription sessions),
+  games, server pools, regions, billing, studio players (sign-in, import, erase, connect, player servers), studio data
+  and the studio store, plus `WaitUntilReady`, `HistoryPages`, `ErasedPlayerPages`, `SvPoolClaimConflict` and
+  `SvConnectionUrl`. The module is not built for Game or Client targets (`TargetAllowList` is `Server` and `Editor`).
+  Below UE 5.5 the module compiles empty and its headers stop with a clear `#error`.
+- The organization API key comes from the studio's own code (the sample reads `STUDIO_API_KEY`; never the command line, which the engine logs):
+  never from `.ini` or packaged config, never in a log line, an error or `ToString`.
+- Per-call options on every keyed call (`FSvRequestOptions`: timeout, retries, headers, `FSvCancelHandle`) and an
+  `FSvIdempotentRequestOptions` for store changes (one Idempotency-Key kept across resends). New error codes
+  `redirect_not_followed` and `aborted` (the keyed names for `redirect_refused` and `cancelled`, which stay as they
+  are for the player client), `outcome_unknown` and `banned`; `FSvError` gains RequestId, BuyUrl, ErrorsJson,
+  OperationId, Method and Path.
+- **Game-server helpers** in the `SplatterVault` module (no key; Blueprint nodes under `SplatterVault|Server`):
+  `FSvGameServer::ReadSessionEnvironment`, `ReportPlayerCount` (`SV_STATUS_FILE`), and `GetServerToken` (reads
+  `SV_SERVER_TOKEN_FILE` first, then `SV_SERVER_TOKEN`; `USvGameServerLibrary::GetServerToken` for Blueprint). The
+  platform switch for server identity tokens is off for now ("site switch off"): until it is on, the token is empty.
+- **TLS helpers** (`FSvGameServerTls`: `TlsFiles`, `LoadTls`, `TryLoadTls`, and `FSvTlsWatcher`): file paths from
+  `SV_TLS_CERT_FILE` / `SV_TLS_KEY_FILE`, Node's error codes, and a poll-based watcher for renewals. Unreal's stock
+  `WebSocketNetDriver` has no TLS: a custom net driver or a TLS-terminating proxy has to use the files.
+- **Offline player-token verification** (`FSvPlayerTokenVerifier`, Blueprint **Verify Player Token (SplatterVault)**,
+  and `FSplatterVaultServerClient::VerifyPlayerToken`): Ed25519 against the API's public keys, Node's checks and error
+  codes (`token_invalid`, `token_expired`, `keys_unavailable`), stale-if-error 300 s.
+- **Linux and LinuxArm64** for the `SplatterVault` module: the game-server helpers and the token verifier. Player
+  sign-in on Linux is not supported yet (its token storage is obfuscated only).
+- The bundled API mock (`tools/sdk-mock`) is the Node SDK's copy (its studio API description has 93 path and
+  method operations in all, more than the keyed client covers); a contract test checks the 59-row Unreal operation
+  table against Node's table and against that description in both directions: the table must hold exactly the
+  operations that list `orgApiKey` security plus the two public ones the SDK calls (`regions.nearest`,
+  `regions.areas`), with matching method, path and public/keyed flag. A sample, `Docs/Samples/SvServerQuickStartSample.inl`, is
+  compiled by `SplatterVault.Server.Unit.QuickStartSampleCompiles`.
+
+### Changed
+
+- Version 0.3.0; User-Agent `splattervault-unreal/0.3.0` (a caller's prefix and a space come before it).
+- `FSvCancelHandle` is general: it cancels any call it is passed to, not only Sign in with SplatterVault.
+- Redirects, stated plainly: the keyed client sends the key only over https to splattervault.com or a subdomain (a
+  development switch allows another host or plain http) and refuses a redirected answer with `redirect_not_followed`
+  (UE 5.5+). Unreal's HTTP stack follows redirects by itself and cannot be told not to, so the request, key
+  included, may already have reached the redirect target before the SDK sees it. On UE 5.3-5.4 the player-side token
+  verifier cannot detect a redirect at all.
+- While a keyed client sends, `LogHttp` is clamped to at most `Log` for the whole process (Unreal prints non-
+  `Authorization` headers, such as `X-API-Key`, at `Verbose`). The warning about it is logged once per sender, not once
+  per process.
+
+### Differences from the Unity SDK
+
+Small deliberate or inherited differences (Unity preview.9 is followed otherwise); see the README for the list.
+
 ## [0.2.0] - 2026-12-08
 
 Second preview: Sign in with SplatterVault, for Unreal Engine 5.3 and newer.

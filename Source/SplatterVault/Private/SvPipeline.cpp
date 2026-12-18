@@ -115,7 +115,7 @@ FSvError FSvPipeline::ErrorFromResponse(const FSvHttpResponse& Response, const F
 		return FSvError(Response.Status, SvErrorCodes::RedirectRefused,
 			TEXT("The API answered with a redirect, which the SDK never follows. Check the base URL (it must be the API itself, https)."));
 	}
-	FString Code, Message, Name, Details;
+	FString Code, Message, Name, Details, BuyUrl, Errors;
 	// An HTML error page from a proxy, for example, is never quoted into the message.
 	const TSharedPtr<FJsonObject> Body = SvJson::ParseObject(Response.Body);
 	if (Body.IsValid())
@@ -123,11 +123,16 @@ FSvError FSvPipeline::ErrorFromResponse(const FSvHttpResponse& Response, const F
 		Code = SvJson::GetString(Body, TEXT("error"));
 		Message = SvJson::GetString(Body, TEXT("message"));
 		Details = SvJson::GetRawJson(Body, TEXT("details"));
+		BuyUrl = SvJson::GetString(Body, TEXT("buyUrl"));
+		Errors = SvJson::GetRawJson(Body, TEXT("errors"));
 		if (Code.IsEmpty()) Name = SvJson::GetString(Body, TEXT("name"));
 	}
 	FSvError E(Response.Status, Code, Message);
 	E.DetailsJson = Details;
 	E.ErrorName = Name;
+	E.BuyUrl = BuyUrl;
+	E.ErrorsJson = Errors;
+	E.RequestId = Response.GetHeader(TEXT("x-request-id"));
 	double Wait = 0;
 	if (ParseRetryAfter(Response.GetHeader(TEXT("Retry-After")), Now, Wait))
 	{

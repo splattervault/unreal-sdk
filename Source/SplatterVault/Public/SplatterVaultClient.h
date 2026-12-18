@@ -93,29 +93,6 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FSvOnSignInRequired, const FSvSignInRequired
 DECLARE_MULTICAST_DELEGATE_OneParam(FSvOnStorageFailed, const FSvStorageFailure&);
 
 /**
- * Cancels a call that waits on the player (FSvAuth::SignInWithSplatterVault): the SDK's futures cannot be cancelled
- * themselves. Make one (MakeShared<FSvCancelHandle>()), pass it to the call, and call Cancel() on the game thread when
- * the player backs out: the call's future completes at once with the error cancelled, and nothing is signed in. One
- * handle may cancel several calls; Cancel() after a call finished changes nothing.
- */
-class SPLATTERVAULT_API FSvCancelHandle
-{
-public:
-	/** Cancels every call made with this handle that is still running. */
-	void Cancel();
-
-	/** Cancel() was called. */
-	bool IsCancelled() const { return bCancelled; }
-
-	/** @internal Runs Then when Cancel() is called (at once when it already was). */
-	void OnCancel(TFunction<void()> Then);
-
-private:
-	bool bCancelled = false;
-	TArray<TFunction<void()>> Callbacks;
-};
-
-/**
  * Player sign-in and the player's account (the /rest/player-auth routes).
  *
  * Tokens. The player token (about an hour) lives in memory only (GetPlayerToken). The refresh token of an email or

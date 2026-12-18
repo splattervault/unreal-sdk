@@ -1,9 +1,9 @@
 {
 	"FileVersion": 3,
-	"Version": 2,
-	"VersionName": "0.2.0",
+	"Version": 3,
+	"VersionName": "0.3.0",
 	"FriendlyName": "SplatterVault",
-	"Description": "SplatterVault studio services for game clients: player sign-in and accounts (guest, email, Sign in with SplatterVault, Meta Quest, Steam, Xsolla, PlayFab, Supabase, studio tokens), player data and the in-game store. C++ and Blueprint.",
+	"Description": "SplatterVault studio services for game clients: player sign-in and accounts (guest, email, Sign in with SplatterVault, Meta Quest, Steam, Xsolla, PlayFab, Supabase, studio tokens), player data and the in-game store. Game server and studio tools: org-key studio API, player tokens and always-on servers (UE 5.5+, server and editor builds). C++ and Blueprint.",
 	"Category": "Online",
 	"CreatedBy": "SplatterVault",
 	"CreatedByURL": "https://splattervault.com",
@@ -22,7 +22,23 @@
 			"LoadingPhase": "Default",
 			"PlatformAllowList": [
 				"Win64",
-				"Android"
+				"Android",
+				"Linux",
+				"LinuxArm64"
+			]
+		},
+		{
+			"Name": "SplatterVaultServer",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"TargetAllowList": [
+				"Server",
+				"Editor"
+			],
+			"PlatformAllowList": [
+				"Win64",
+				"Linux",
+				"LinuxArm64"
 			]
 		}
 	]

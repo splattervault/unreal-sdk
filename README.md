@@ -11,10 +11,14 @@ SplatterVault's studio services for Unreal Engine game clients, in C++ and Bluep
 - **Store**: catalog (ETag-cached), balances and items, purchases with virtual currency, consuming items, history,
   Meta Quest purchase sync, and a pending-change queue that finishes interrupted purchases after a crash or a lost
   connection.
+- **Game servers and studio tools** (new in 0.3.0, [see below](#game-servers-and-studio-tools)): key-free helpers for
+  a game server running on SplatterVault, offline player-token verification, and the organization-key studio API for
+  your own servers and backends (`SplatterVaultServer` module, Unreal 5.5+, Server and Editor targets).
 
-Version **0.2.0 (preview)**. Unreal Engine **5.3 or newer**, on Win64 and Android (Meta Quest). The code also has
-paths for Mac, iOS and Linux (with an obfuscated token store, see [Security](#security-and-storage)), but they are not
-built yet and the plugin does not list them.
+Version **0.3.0 (preview)**. Unreal Engine **5.3 or newer**, on Win64 and Android (Meta Quest) for the player client;
+Linux and LinuxArm64 for the game-server helpers and token verifier only (player sign-in on Linux is not supported
+yet). The code also has paths for Mac and iOS (with an obfuscated token store, see [Security](#security-and-storage)),
+but they are not built yet and the plugin does not list them. The keyed server module needs Unreal 5.5+.
 
 > **No API keys in a game.** This plugin never takes an organization API key. Players sign in with a platform proof,
 > an email account, their SplatterVault account or a guest on the device; every request then carries that player's
@@ -32,6 +36,7 @@ built yet and the plugin does not list them.
 - [Steam](#steam)
 - [Errors and retries](#errors-and-retries)
 - [Security and storage](#security-and-storage)
+- [Game servers and studio tools](#game-servers-and-studio-tools)
 - [Testing](#testing)
 - [Blueprint node list](#blueprint-nodes)
 
@@ -59,7 +64,7 @@ Edit > Project Settings > Plugins > **SplatterVault**:
 | **Game Id** | Your game's id (the number on the game console's Sign-in tab). Preferred: it never changes. |
 | **Game Key** | The game's public Game Key, only when Game Id is 0. It is not a secret and not an API key. |
 | Base Url Override | Another API (a staging server or a local mock), `/rest` included. Empty: `https://splattervault.com/rest`. |
-| Allow Insecure Http For Development | Allows `http://` to a host that is not loopback (`127.0.0.1`, `::1`, `localhost` are always allowed). Ignored in Shipping builds. |
+| Allow Insecure Http For Development | Allows `http://` to a host that is not loopback (`127.0.0.1`, `::1`, `localhost` are always allowed for the player client). Ignored in Shipping builds. The keyed server client has its own switches (see [Game servers](#the-organization-api-key)). |
 | Request Timeout Seconds / Max Attempts | Per-request timeout (30 s) and sends per retryable request (3). |
 | Restore On Startup | Signs the player back in when the game starts (email, SplatterVault and guest sign-ins). Raises **On Restore Finished**. |
 | Resume Pending After Sign In | Off by default. When on, sends again the signed-in player's store changes that never got an answer, after every sign-in (see [Store](#store)). |
@@ -444,7 +449,7 @@ carries it for you to schedule. Sign-ins, email codes, account changes and the M
   (`android:dataExtractionRules`, Android 12+). If your manifest already names its own rules, they are kept and the
   build log says so: add `<exclude domain="file" path="splattervault/"/>` to them. **Exclude Secrets From Android
   Backup** turns this off.
-- **No redirects, no plain http.** The base URL must be https; `http://` is accepted only for loopback hosts
+- **No redirects, no plain http** (player client; the keyed client's rules are under [Game servers](#redirects-and-what-the-log-does)). The base URL must be https; `http://` is accepted only for loopback hosts
   (`127.0.0.1`, `::1`, `localhost`), or for another host with **Allow Insecure Http For Development** (ignored in
   Shipping builds). A 3xx answer is never used and never sent again (`redirect_refused`). Unreal's HTTP module
   (libcurl) always follows redirects by itself and offers no switch to stop it: libcurl does not forward the
@@ -469,6 +474,277 @@ carries it for you to schedule. Sign-ins, email codes, account changes and the M
 - Plug in your own store with `FSvClientOptions::SecureStore` (implement `ISvSecureStore`).
 - The SDK strips any `X-API-Key` header from its requests and never logs tokens, secrets, proofs or passwords.
 
+## Game servers and studio tools
+
+Everything above is for the game client. This part is for your **game servers and backends**: starting and watching
+servers, studio player data and the store, and checking a player's token. It matches the SplatterVault Node SDK 0.8.0
+(and the Unity SDK).
+
+### Which module, which platform
+
+| Module | Engine | Targets | What it holds |
+|---|---|---|---|
+| `SplatterVault` | 5.3+ | every target (Win64, Android, **Linux**, **LinuxArm64**) | the player client, plus key-free game-server helpers and the player-token verifier |
+| `SplatterVaultServer` | **5.5+** | **Server** and **Editor** only | the keyed (organization API key) client |
+
+- **Linux** in the `SplatterVault` module is for the game-server helpers and the token verifier. **Player sign-in on
+  Linux is not supported yet** (its token storage is obfuscated only and untested).
+- The keyed module never builds into a Game or Client target, so the keyed module is not built for a shipped game (`TargetAllowList` is `Server` and `Editor`). A studio can check its own packaged build for the module and its route strings.
+  Below Unreal 5.5 it compiles empty and any server header fails with a clear `#error`; a 5.3 project builds until its
+  own code includes one. A studio that must run keyed code from a Game target (a backend tool, a listen server) edits
+  `TargetAllowList` in its **own copy** of `SplatterVault.uplugin` (there is no setting for it).
+- Add the module only where you use it:
+
+```csharp
+// YourGameServer.Build.cs (Server target code only)
+PublicDependencyModuleNames.Add("SplatterVaultServer");
+```
+
+- To check the Linux **Server** target, build your Server target for Linux with the plugin enabled (a source-built engine
+  is needed for Server targets), or compile a test-only copy of the plugin with `Game` added to its `TargetAllowList`.
+
+### The organization API key
+
+- **Never on a match room.** The game process a session runs has no key: it uses the key-free helpers below. Keep the
+  key on your backend or on a Server-target process you run yourself.
+- **One least-privilege key per purpose** (sessions, studio data, store...), so that a leaked key does little.
+- **Name it with no `SV_` prefix.** `SV_*` variables belong to SplatterVault (the platform sets them for the game it
+  starts). The sample reads the environment variable `STUDIO_API_KEY`; call yours what you like.
+- **Never in `.ini` or packaged config**, and not in source. The SDK never logs the key and never puts it in an error
+  or in `ToString`; do not log it yourself. The engine writes its command line to the log (and it shows in crash reports and process lists), so the key must never go there. Use the environment, or a secret file your host provides.
+- The key is refused (`not_configured`, nothing sent) when it is empty, longer than 512 characters, or has a space,
+  control or non-ASCII character, and when the base URL has another host, plain http, user info, a query or a fragment.
+
+```cpp
+#include "SplatterVaultServerClient.h"
+
+FSvServerClientOptions Options;
+Options.ApiKey = FPlatformMisc::GetEnvironmentVariable(TEXT("STUDIO_API_KEY"));
+// Options.BaseUrl: default https://splattervault.com/rest
+FSvError Error;
+TSharedPtr<FSplatterVaultServerClient> Sv = FSplatterVaultServerClient::Create(Options, Error); // null + not_configured when refused
+```
+
+Keep the `TSharedPtr` alive while calls are in flight: destroying the client completes them with `client_shutdown`.
+The accessors (`Sv->Sessions()` and so on) return references that live as long as the client.
+
+The base URL must be https on `splattervault.com` or a subdomain. For a staging server or the local mock:
+`bAllowAnyHostForDevelopment = true` allows another host, **loopback included**; plain `http` on loopback
+(`127.0.0.1`, `[::1]`, `localhost`) then needs no further flag, and `bAllowInsecureHttpForDevelopment` is for plain http
+to any other host (the key then travels unencrypted). The player client's setting is different: its loopback hosts are
+always allowed.
+
+The runnable sample is [`Docs/Samples/SvServerQuickStartSample.inl`](Docs/Samples/SvServerQuickStartSample.inl): it
+reads the key, starts a credit session, waits until it is ready and verifies a player token. The automation test
+`SplatterVault.Server.Unit.QuickStartSampleCompiles` compiles it (inside `#if SV_SERVER_ENGINE_SUPPORTED`, like every
+server `.cpp`).
+
+### Redirects, and what the log does
+
+- **Redirects.** The keyed client sends the key only to the SplatterVault host over https (or the development hosts
+  above) and refuses a redirected answer with `redirect_not_followed`. But Unreal's HTTP stack (libcurl) follows
+  redirects by itself and cannot be told not to, so **the request, `X-API-Key` included, may already have reached the
+  redirect target before the SDK sees the redirect.** Detection is UE 5.5+ (the keyed module's floor). On UE 5.3-5.4 the
+  player-side token verifier cannot detect a followed redirect at all. Point the client only at the SplatterVault API.
+- **`LogHttp` is clamped.** Unreal's HTTP module prints every header except `Authorization` at `Verbose`, which would
+  print `X-API-Key`. While a keyed client sends, `LogHttp` is therefore held at `Log` or quieter for the whole process,
+  and one warning says so (once per sender, not once per process). Do not turn it back up on a server that holds a key.
+
+### Calls
+
+Every keyed call returns `TSvFuture<T>` and completes on the game thread. The last argument is an optional
+`FSvRequestOptions` (`TimeoutSeconds`, `MaxRetries`, `Headers`, and `Cancel`, a `FSvCancelHandle` that completes the
+call with `aborted`); store changes take `FSvIdempotentRequestOptions` (`IdempotencyKey`, empty: one is made and kept
+for every resend). Retries follow the Node SDK: 3 sends, 0.5 s doubling to 8 s, `Retry-After` up to 10 s, jitter from half to all of each wait;
+timeouts 30 s, 60 s for slow calls, 120 s for imports. A write with no clear answer fails with `outcome_unknown`.
+Errors carry `RequestId`, `BuyUrl`, `ErrorsJson`, `OperationId`, `Method` and `Path`.
+
+#### Sessions, games and pools
+
+```cpp
+FSvCreateCreditSessionRequest Body;
+Body.GameTypeConfigKey = TEXT("my-game");
+Body.Region = TEXT("NYC3");
+Sv->Sessions().Create(Body).Next([Sv](const TSvResult<FSvServerSession>& R)
+{
+    if (R.IsError()) return; // never sent again by the SDK: after a network error, List before you retry
+    FSvWaitUntilReadyOptions Wait;      // defaults: 5 min, 2 s backoff, wait for the game's ready signal
+    Wait.WaitForConnection = true;      // also wait for the host and port players join on
+    Sv->Sessions().WaitUntilReady(R.GetValue().Id, Wait).Next([](const TSvResult<FSvReadySession>& Ready)
+    {
+        // Ready.GetValue().JoinHost / JoinPort / Url; errors: session_ended, wait_timeout
+    });
+});
+
+Sv->Sessions().List();                          // credit sessions; Sessions().ListMine(), Get, Stop, Rename,
+Sv->Sessions().Subscription().List();           // Reschedule, CancelSchedule; subscription-billed ones too
+Sv->Games().GetConfigurableArgs(TEXT("my-game"));
+Sv->ServerPools().List();
+Sv->ServerPools().Claim(PoolId, FSvPoolClaimRequest()).Next([](const TSvResult<FSvPoolClaimResult>& R)
+{
+    FSvPoolClaimConflict Conflict;
+    if (R.IsError() && SvPoolClaimConflict(R.GetError(), Conflict))
+    {
+        // Conflict.Kind: NoWarmServer (start a session instead) or Busy (trying again shortly is safe)
+    }
+});
+```
+
+`SvConnectionUrl(Session)` builds the `wss://` URL browsers join (never from host and port: the certificate is for the
+address SplatterVault gives). `WaitUntilReady` with `RequireSecureUrl` waits for it.
+
+#### Regions and billing
+
+```cpp
+Sv->Regions().Nearest({TEXT("203.0.113.7")});        // at most SvRegionLimits::MaxPlayerIps (32) addresses
+Sv->Regions().PlayerAreas({TEXT("203.0.113.7")});    // and PlayerArea(Ip), ReadyTimes(FSvReadyTimesGame), Areas()
+Sv->Billing().GetCredits();                          // GetCreditStats, GetOrgCredits, GetOrgSubscriptions, GetUsage...
+```
+
+#### Studio players
+
+```cpp
+FSvSignInRequest SignIn;
+SignIn.ExternalId = TEXT("account-123");
+SignIn.DisplayName = TEXT("Alex");
+Sv->Players().SignIn(SignIn).Next([](const TSvResult<FSvPlayerSignIn>& R)
+{
+    // R.GetValue().Token: the player's token for your game (verify it with VerifyPlayerToken)
+});
+Sv->Players().Import(FSvPlayerImportRequest());   // imports players (120 s per send); needs org:import_players
+Sv->Players().Connection(PlayerId, GameId);       // connected? can a server start? BuyUrl when credits are low
+Sv->Players().Erase(PlayerId);                    // cannot be undone; never sent again by the SDK
+Sv->Players().Connect().Start(FSvPlayerConnectStartRequest());     // connect a player's account to your game
+Sv->Players().Servers().Start(PlayerId, FSvPlayerServerStartRequest()); // a server on the player's own credits
+```
+
+#### Studio data
+
+```cpp
+Sv->PlayerData().Update(GameId, PlayerId, { FSvStudioDataOp::Inc(TEXT("progress"), TEXT("wins"), 1) });
+Sv->PlayerData().Get(GameId, PlayerId);            // GetMany, WriteMany, Resolve, Clear, Import
+Sv->PlayerData().GetGameData(GameId);              // the game's own data; UpdateGameData
+FSvErasedPlayersQuery Erased;
+Sv->PlayerData().ErasedPlayerPages(Erased, [](const FSvErasedPlayersPage& Page)
+{
+    return true; // false stops the walk (the future still succeeds)
+});
+```
+
+#### Studio store
+
+```cpp
+Sv->Store().GetCatalog();
+Sv->Store().GetPlayer(PlayerId);                   // holdings; GetHistory(...), HistoryPages(...) as above
+FSvStoreGrantRequest Grant;
+FSvStoreGrantLine Line;
+Line.Sku = TEXT("sword");
+Grant.Lines.Add(Line);
+FSvIdempotentRequestOptions Once;
+Once.IdempotencyKey = TEXT("grant-order-9001");   // empty: made for you; applied at most once per key
+Sv->Store().Grant(PlayerId, Grant, Once);          // also Consume, Purchase, UpdateItem, Reverse, SyncMetaPurchases,
+                                                    // ImportCatalog, ImportHoldings
+```
+
+Paging helpers (`Store().HistoryPages`, `PlayerData().ErasedPlayerPages`) hand each page to your callback on the game
+thread: return `false` to stop. A page that repeats its cursor is handed over, then the future fails with
+`invalid_response`.
+
+### Key-free helpers for a game server
+
+These are in the `SplatterVault` module, need no key, and work in any target that runs on a SplatterVault server (also
+as Blueprint nodes under `SplatterVault|Server`).
+
+```cpp
+#include "SvGameServer.h"
+#include "SvGameServerTls.h"
+
+// What the platform told this process: CODE, SESSION_ID, MODE, SERVER_NAME, FRIENDLY_NAME, GAME_TYPE, BUILD_CHANNEL, SLAVE_PORT.
+const FSvSessionEnvironment Env = FSvGameServer::ReadSessionEnvironment();
+if (Env.OnSplatterVault) { /* Env.SessionId (when HasSessionId), Env.Code, Env.GameType ... */ }
+
+// An always-on server tells the platform how many players it holds: written atomically to SV_STATUS_FILE; never throws.
+FSvGameServer::ReportPlayerCount(PlayerCount);   // 0..100000; false without SV_STATUS_FILE or on a disk problem
+
+// The server identity token of this session, to send to your backend: env SV_SERVER_TOKEN_FILE first, then SV_SERVER_TOKEN.
+const FString ServerToken = FSvGameServer::GetServerToken();   // Blueprint: USvGameServerLibrary::GetServerToken
+```
+
+`GetServerToken` is empty until the platform's server identity switch is on: the switch is **off for now**. The token
+is never logged.
+
+#### TLS
+
+For a game with Browser players (secure WebSockets), SplatterVault starts the game with the **file paths**
+`SV_TLS_CERT_FILE` (the certificate and its chain, PEM) and `SV_TLS_KEY_FILE` (the private key, PEM) and renews the
+files in place every few days. Unreal's engine takes paths, not PEM text, for its own TLS.
+
+```cpp
+FSvTlsFiles Files;
+if (FSvGameServerTls::TlsFiles(Files)) { /* Files.CertFile, Files.KeyFile */ }
+
+FSvTlsMaterial Material;
+FSvError TlsError;
+if (!FSvGameServerTls::TryLoadTls(Material, &TlsError)) { /* tls_not_configured, tls_unreadable, tls_invalid */ }
+
+FSvTlsWatcher Watcher(30.0, [](const FSvTlsMaterial& Renewed) { /* switch to Renewed.CertFile / KeyFile */ });
+Watcher.Start();   // false when SV_TLS_* are not set (GetLastError() = tls_not_configured)
+```
+
+- **The stock `WebSocketNetDriver` has no TLS.** Serve `wss://` with a custom net driver that takes these files, or put
+  a TLS-terminating proxy in front of the game.
+- The watcher has **no backoff** and reloads the pair **in full on every poll** (the files are tiny, and the content is
+  compared, so a renewal that keeps its timestamp and size is still seen). Choose a poll interval of seconds, not
+  milliseconds. A half-renewed pair is not reported; it is tried again on the next poll.
+
+#### Verifying a player's token
+
+A game server decides whether to admit a player by checking the token the client sends, **offline**, against the API's
+public keys (Ed25519; no key is sent). It cannot know what happened after the token was issued: an erased player still
+verifies until the token expires (within the hour).
+
+```cpp
+#include "SvPlayerToken.h"
+
+FSvPlayerTokenVerifier::Get(TEXT("https://splattervault.com/rest"))
+    ->Verify(Token, TEXT("42"))                      // the game id as text; VerifyForGames for several
+    .Next([](const TSvResult<FSvPlayerTokenClaims>& R)
+    {
+        if (R.IsError()) { /* token_invalid, token_expired, keys_unavailable */ return; }
+        // R.GetValue().PlayerId, .SignInMethod, .Scope, .Game
+    });
+// or, with a keyed client: Sv->VerifyPlayerToken(Token, TEXT("42"))
+// Blueprint: Verify Player Token (SplatterVault)
+```
+
+Keys are cached as long as the answer allows and used for up to 300 s past that while fetching fails (then
+`keys_unavailable`). A redirected key answer is refused on UE 5.5+; **on 5.3-5.4 the verifier cannot detect a
+redirect** (see Redirects above). `VerifyPlayerToken` on the keyed client ignores the development insecure-http flag.
+
+### Differences from the Unity SDK
+
+Where this plugin differs from Unity preview.9 (Node and Unity otherwise agree with it):
+
+- A key with a space is refused (Unity's rules are looser).
+- An empty query value is omitted from the URL; Node and Unity send `k=`.
+- `VerifyPlayerToken` ignores the development insecure-http flag.
+- Integer strings such as `"+5"` are refused (.NET accepts them); `ReadDouble` is stricter.
+- An empty object as a response body gives `invalid_response`; an empty host means no connection.
+- An explicit empty region cannot be sent.
+- `Players().Erase` refuses a playerId that is only white space.
+- `Store().UpdateItem` with an empty request is refused (to clear custom data, use `ClearCustom`).
+- An empty `Lines` array is left out of the body.
+- Store `Balances` keys are upper-case only.
+- The TLS watcher ignores a malformed EC entry where Unity throws.
+
+Port ranges are not enforced by `FSvServerClientOptions::Validate`.
+
+### Running the keyed tests
+
+`SplatterVault.Server.Unit.*` tests need no network; `SplatterVault.Integration.*` and the server integration tests use
+the API mock (see [Testing](#testing) and [CONTRIBUTING.md](CONTRIBUTING.md)). A contract test checks the Unreal
+operation table against the mock's studio API description.
+
 ## Testing
 
 The plugin ships Unreal automation tests (Session Frontend > Automation, filter "SplatterVault"):
@@ -481,6 +757,7 @@ The plugin ships Unreal automation tests (Session Frontend > Automation, filter 
   renewals paused by the studio),
   unreadable storage, idempotency and the pending queue, ETag caching, client
   options, storage (DPAPI and obfuscated) round trips, the subsystem in a standalone game instance.
+- `SplatterVault.Server.Unit.*` (no network, UE 5.5+): the keyed client's options, sender, JSON readers, every operation, `WaitUntilReady`, the operation table against the mock's API description, and the server quick start sample.
 - `SplatterVault.Integration.*`: full flows against the SplatterVault API mock (guest → data → store → forced token
   expiry → injected 503 + Retry-After → lost answers; email code → refresh → restore → password; Sign in with
   SplatterVault approved / declined / expired / cancelled, refreshed and restored as splattervault; every platform
@@ -506,6 +783,7 @@ UnrealEditor-Cmd.exe C:\Path\Host.uproject -ExecCmds="Automation RunTests Splatt
 | Player data (async) | Get My Data, Write My Data, Get Game Data, Get Public Game Data |
 | Store (async) | Get Catalog, Get Holdings, Purchase, Consume Item, Consume Sku, Get Store History, Sync Meta Purchases, Resume Pending Store Changes |
 | Subsystem | Configure, Is Configured, Get Configuration Error, Is Signed In, Get Player Id, Get Player, Get Sign In Method, Get Identities, Get Player Token, Get Last Sign In Method, Has Guest On Device, Forget Guest On Device, Retry Saving Secrets, Get Storage Protection, Get Pending Store Changes, Discard Pending Store Change, Has Restore Finished; events On Signed In, On Signed Out, On Sign In Required, On Storage Failed, On Restore Finished, On Pending Store Changes Resumed |
+| Game server (key-free) | Read Session Environment, Report Player Count, Get Server Token, Get Tls Files, Try Load Tls, Verify Player Token (SplatterVault, async) |
 | Helpers | Make Set Json / String / Int / Float / Bool Data Op, Make Delete Data Op, Make Inc Data Op, Find Data Entry, Get Data Version, Get Data String / Int / Float / Bool, Get Data Object Int / String, To Json String, Is Error Code, Is Network Error, Is Outcome Unknown, Is Transient Error, To String (SvError), Get Version Conflicts, Find Catalog Item, Get Item Price, Get Balance, Count Items, New Idempotency Key, Steam Ticket To Hex, Get Sdk Version |
 
 API reference: the public headers in `Source/SplatterVault/Public/` are documented; `doxygen Docs/Doxyfile` builds
