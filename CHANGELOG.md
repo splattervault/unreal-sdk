@@ -3,7 +3,7 @@
 All notable changes to the SplatterVault Unreal Engine plugin. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] - unreleased
+## [0.3.0] - 2026-12-18
 
 Parity with the SplatterVault Node SDK 0.8.0 (and the Unity SDK 4.0.0-preview.9): game-server helpers, offline player
 token checks and the organization-key studio API. The player module keeps its public C++ signatures, Blueprint nodes,
