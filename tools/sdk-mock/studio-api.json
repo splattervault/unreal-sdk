@@ -4162,7 +4162,18 @@
                 "type": "string"
               },
               "creditsPerMinute": {
-                "type": "number"
+                "type": "number",
+                "description": "The rate the payer is billed, in credits per minute: for a server an organization pays for, after the organization's discount on this game (listCreditsPerMinute is the rate before it)."
+              },
+              "listCreditsPerMinute": {
+                "type": "number",
+                "description": "The size's rate before the paying organization's discount. Present only when an organization pays for the server.",
+                "example": 0.0223
+              },
+              "discountPercent": {
+                "type": "number",
+                "description": "The paying organization's discount on this game, in percent (0 when it has none). Present only when an organization pays for the server.",
+                "example": 0
               }
             },
             "nullable": true,
@@ -4354,6 +4365,22 @@
         "properties": {
           "message": {
             "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/ServerSession"
+          }
+        }
+      },
+      "DeleteSessionAnswer": {
+        "type": "object",
+        "required": [
+          "message",
+          "session"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "A confirmation sentence."
           },
           "session": {
             "$ref": "#/components/schemas/ServerSession"
@@ -5764,7 +5791,7 @@
           {
             "lang": "TypeScript",
             "label": "TypeScript (@splattervault/server)",
-            "source": "// POST /credits/sessions with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\nconst session = await sv.sessions.create({\n  gameTypeConfigKey: \"YOUR_GAME_KEY\", friendlyName: \"Match 981\",\n  region: \"us-east\", // an area (GET /regions/areas): its best available region. Or a code such as NYC3, or AUTO\n  idleTimeoutMinutes: 15 // stops itself 15 minutes after the last player leaves\n});\n// Never retried by the SDK (a repeat would start a second server). Then wait until the game says it is ready:\nconst ready = await sv.sessions.waitUntilReady(session.id); // ready.connection: how players connect\n// Browser games: wait with { requireSecureUrl: true } instead, and send players only ready.connection.url (wss://).\n// ready.region: the region it got inside US East (never an area). The REST answer also has requestedArea\n// (\"us-east\"), not yet in the types of @splattervault/server 0.2.0."
+            "source": "// POST /credits/sessions with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\nconst session = await sv.sessions.create({\n  gameTypeConfigKey: \"YOUR_GAME_KEY\", friendlyName: \"Match 981\",\n  region: \"us-east\", // an area (GET /regions/areas): its best available region. Or a code such as NYC3, or AUTO\n  idleTimeoutMinutes: 15 // stops itself 15 minutes after the last player leaves\n});\n// Never retried by the SDK (a repeat would start a second server). Then wait until the game says it is ready:\nconst ready = await sv.sessions.waitUntilReady(session.id); // ready.connection: how players connect\n// Browser games: wait with { requireSecureUrl: true } instead, and send players only ready.connection.url (wss://).\n// ready.region: the region it got inside US East (never an area). The REST answer also has requestedArea\n// (\"us-east\"), in the types from @splattervault/server 0.3.0."
           }
         ]
       },
@@ -7816,7 +7843,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/email/code with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvCodeSent sent = await players.Auth.RequestEmailCodeAsync(\"player@example.com\");\n// sent.ResendAfterSeconds: when to offer \"send again\"; the code lasts sent.ExpiresInSeconds."
+            "source": "// POST /player-auth/email/code with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvCodeSent sent = await players.Auth.RequestEmailCodeAsync(\"player@example.com\");\n// sent.ResendAfterSeconds: when to offer \"send again\"; the code lasts sent.ExpiresInSeconds."
           },
           {
             "lang": "C++",
@@ -8067,7 +8094,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/email/code/verify with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Signs in (or up). The refresh token goes to secure storage: the SDK renews the sign-in by itself.\nSvSignInResult signIn = await players.Auth.VerifyEmailCodeAsync(\"player@example.com\", code);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/email/code/verify with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Signs in (or up). The refresh token goes to secure storage: the SDK renews the sign-in by itself.\nSvSignInResult signIn = await players.Auth.VerifyEmailCodeAsync(\"player@example.com\", code);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -8295,7 +8322,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/email/password with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithPasswordAsync(\"player@example.com\", password);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/email/password with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithPasswordAsync(\"player@example.com\", password);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -8522,7 +8549,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/device/new with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// First launch: makes the guest and keeps its secret in secure storage; later launches sign that guest in.\nSvSignInResult signIn = await players.Auth.SignInAsGuestAsync(\"Player One\");\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/device/new with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// First launch: makes the guest and keeps its secret in secure storage; later launches sign that guest in.\nSvSignInResult signIn = await players.Auth.SignInAsGuestAsync(\"Player One\");\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -8750,7 +8777,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/device with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// The guest kept on this device (the SDK sends its secret; your code never sees it).\nSvSignInResult signIn = await players.Auth.SignInWithDeviceAsync();\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/device with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// The guest kept on this device (the SDK sends its secret; your code never sees it).\nSvSignInResult signIn = await players.Auth.SignInWithDeviceAsync();\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -8956,7 +8983,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/refresh with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Rarely needed: the SDK renews email sign-ins by itself before they run out, one refresh at a time.\nSvSignInResult signIn = await players.Auth.RefreshAsync();\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/refresh with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Rarely needed: the SDK renews email sign-ins by itself before they run out, one refresh at a time.\nSvSignInResult signIn = await players.Auth.RefreshAsync();\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -9153,7 +9180,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/sign-out with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.SignOutAsync(); // the guest's secret stays on the device unless forgetGuest: true"
+            "source": "// POST /player-auth/sign-out with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.SignOutAsync(); // the guest's secret stays on the device unless forgetGuest: true"
           },
           {
             "lang": "C++",
@@ -9388,7 +9415,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/link/email/code with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.RequestLinkEmailCodeAsync(\"player@example.com\");\nawait players.Auth.AddEmailAsync(\"player@example.com\", code); // the code the player typed: same player, now with an email"
+            "source": "// POST /player-auth/link/email/code with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.RequestLinkEmailCodeAsync(\"player@example.com\");\nawait players.Auth.AddEmailAsync(\"player@example.com\", code); // the code the player typed: same player, now with an email"
           },
           {
             "lang": "C++",
@@ -9625,7 +9652,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// PUT /player-auth/me/password with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.ChangePasswordAsync(currentPassword, newPassword); // other devices are signed out"
+            "source": "// PUT /player-auth/me/password with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.ChangePasswordAsync(currentPassword, newPassword); // other devices are signed out"
           },
           {
             "lang": "C++",
@@ -10288,7 +10315,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/xsolla with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithXsollaAsync(xsollaLoginToken);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/xsolla with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithXsollaAsync(xsollaLoginToken);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -10564,7 +10591,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/meta with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// user: Users.GetLoggedInUser(); proof: Users.GetUserProof() (a nonce works once: get a new one every time).\nSvSignInResult signIn = await players.Auth.SignInWithMetaAsync(user.ID, proof.Value);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/meta with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// user: Users.GetLoggedInUser(); proof: Users.GetUserProof() (a nonce works once: get a new one every time).\nSvSignInResult signIn = await players.Auth.SignInWithMetaAsync(user.ID, proof.Value);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -10840,7 +10867,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/steam with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// ticket: the GetTicketForWebApiResponse_t of SteamUser.GetAuthTicketForWebApi(\"splattervault\") (Steamworks.NET).\nSvSignInResult signIn = await players.Auth.SignInWithSteamAsync(ticket.m_rgubTicket, ticket.m_cubTicket);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/steam with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// ticket: the GetTicketForWebApiResponse_t of SteamUser.GetAuthTicketForWebApi(\"splattervault\") (Steamworks.NET).\nSvSignInResult signIn = await players.Auth.SignInWithSteamAsync(ticket.m_rgubTicket, ticket.m_cubTicket);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -11116,7 +11143,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/playfab with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithPlayFabAsync(playFabSessionTicket);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/playfab with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithPlayFabAsync(playFabSessionTicket);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -11392,7 +11419,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/supabase with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithSupabaseAsync(supabaseAccessToken);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/supabase with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvSignInResult signIn = await players.Auth.SignInWithSupabaseAsync(supabaseAccessToken);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
@@ -11619,12 +11646,12 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/splattervault/activation with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Starts the sign-in, shows the code through the callback, then polls until the player approves on the website.\nvar cancel = new CancellationTokenSource(); // cancel.Cancel() when the player backs out\nSvSignInResult signIn = await players.Auth.SignInWithSplatterVaultAsync(code =>\n{\n    // Show it: code.UserCode (XXXX-XXXX) at code.VerificationUri, or a QR code of code.VerificationUriComplete.\n    codeLabel.text = \"Go to \" + code.VerificationUri + \" and enter \" + code.UserCode;\n}, cancel.Token);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/splattervault/activation with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Starts the sign-in, shows the code through the callback, then polls until the player approves on the website.\nvar cancel = new CancellationTokenSource(); // cancel.Cancel() when the player backs out\nSvSignInResult signIn = await players.Auth.SignInWithSplatterVaultAsync(code =>\n{\n    // Show it: code.UserCode (XXXX-XXXX) at code.VerificationUri, or a QR code of code.VerificationUriComplete.\n    codeLabel.text = \"Go to \" + code.VerificationUri + \" and enter \" + code.UserCode;\n}, cancel.Token);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
             "label": "Unreal (C++)",
-            "source": "// POST /player-auth/splattervault/activation with the Unreal plugin 0.1 (preview). Game client code: no API key (Game Id 42 in Project Settings).\n// Sv: USplatterVaultSubsystem::GetClientFor(this) (null until configured); capture Sv in continuations.\n// Starts the sign-in, shows the code through the callback, then polls until the player approves on the website.\nSv->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)\n{\n    // Show Code.UserCode at Code.VerificationUri (or a QR code of Code.VerificationUriComplete).\n}).Next([](const TSvResult<FSvSignInResult>& R)\n{\n    if (R.IsOk()) { UE_LOG(LogTemp, Log, TEXT(\"Signed in: %s\"), *R.GetValue().Player.Id); }\n    else { UE_LOG(LogTemp, Warning, TEXT(\"%s\"), *R.GetError().ToString()); } // act on R.GetError().Code\n});"
+            "source": "// POST /player-auth/splattervault/activation with the Unreal plugin 0.2 (preview). Game client code: no API key (Game Id 42 in Project Settings).\n// Sv: USplatterVaultSubsystem::GetClientFor(this) (null until configured); capture Sv in continuations.\n// Starts the sign-in, shows the code through the callback, then polls until the player approves on the website.\nSv->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)\n{\n    // Show Code.UserCode at Code.VerificationUri (or a QR code of Code.VerificationUriComplete).\n}).Next([](const TSvResult<FSvSignInResult>& R)\n{\n    if (R.IsOk()) { UE_LOG(LogTemp, Log, TEXT(\"Signed in: %s\"), *R.GetValue().Player.Id); }\n    else { UE_LOG(LogTemp, Warning, TEXT(\"%s\"), *R.GetError().ToString()); } // act on R.GetError().Code\n});"
           },
           {
             "lang": "GDScript",
@@ -11850,12 +11877,12 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/splattervault/activation/poll with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// The SDK polls this route for you, every interval seconds (longer after a slow_down), until the player approves, declines or the code expires, or you cancel.\nvar cancel = new CancellationTokenSource(); // cancel.Cancel() when the player backs out\nSvSignInResult signIn = await players.Auth.SignInWithSplatterVaultAsync(code =>\n{\n    // Show it: code.UserCode (XXXX-XXXX) at code.VerificationUri, or a QR code of code.VerificationUriComplete.\n    codeLabel.text = \"Go to \" + code.VerificationUri + \" and enter \" + code.UserCode;\n}, cancel.Token);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
+            "source": "// POST /player-auth/splattervault/activation/poll with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// The SDK polls this route for you, every interval seconds (longer after a slow_down), until the player approves, declines or the code expires, or you cancel.\nvar cancel = new CancellationTokenSource(); // cancel.Cancel() when the player backs out\nSvSignInResult signIn = await players.Auth.SignInWithSplatterVaultAsync(code =>\n{\n    // Show it: code.UserCode (XXXX-XXXX) at code.VerificationUri, or a QR code of code.VerificationUriComplete.\n    codeLabel.text = \"Go to \" + code.VerificationUri + \" and enter \" + code.UserCode;\n}, cancel.Token);\nDebug.Log(\"Signed in: \" + signIn.Player.Id); // the player token stays inside the SDK"
           },
           {
             "lang": "C++",
             "label": "Unreal (C++)",
-            "source": "// POST /player-auth/splattervault/activation/poll with the Unreal plugin 0.1 (preview). Game client code: no API key (Game Id 42 in Project Settings).\n// Sv: USplatterVaultSubsystem::GetClientFor(this) (null until configured); capture Sv in continuations.\n// The SDK polls this route for you, every interval seconds (longer after a slow_down), until the player approves, declines or the code expires, or you cancel.\nSv->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)\n{\n    // Show Code.UserCode at Code.VerificationUri (or a QR code of Code.VerificationUriComplete).\n}).Next([](const TSvResult<FSvSignInResult>& R)\n{\n    if (R.IsOk()) { UE_LOG(LogTemp, Log, TEXT(\"Signed in: %s\"), *R.GetValue().Player.Id); }\n    else { UE_LOG(LogTemp, Warning, TEXT(\"%s\"), *R.GetError().ToString()); } // act on R.GetError().Code\n});"
+            "source": "// POST /player-auth/splattervault/activation/poll with the Unreal plugin 0.2 (preview). Game client code: no API key (Game Id 42 in Project Settings).\n// Sv: USplatterVaultSubsystem::GetClientFor(this) (null until configured); capture Sv in continuations.\n// The SDK polls this route for you, every interval seconds (longer after a slow_down), until the player approves, declines or the code expires, or you cancel.\nSv->Auth().SignInWithSplatterVault([](const FSvActivationCode& Code)\n{\n    // Show Code.UserCode at Code.VerificationUri (or a QR code of Code.VerificationUriComplete).\n}).Next([](const TSvResult<FSvSignInResult>& R)\n{\n    if (R.IsOk()) { UE_LOG(LogTemp, Log, TEXT(\"Signed in: %s\"), *R.GetValue().Player.Id); }\n    else { UE_LOG(LogTemp, Warning, TEXT(\"%s\"), *R.GetError().ToString()); } // act on R.GetError().Code\n});"
           },
           {
             "lang": "GDScript",
@@ -12078,12 +12105,12 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/splattervault/token with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Engines sign in with the device flow instead (activation and poll): the SDK's Sign in with SplatterVault call.\n// This route is for browser (WebGL) builds and desktop apps with a loopback redirect: send gameId, code, codeVerifier\n// and redirectUri as JSON (see the raw sample); the answer is a sign-in with a refresh token, like an email sign-in."
+            "source": "// POST /player-auth/splattervault/token with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// Engines sign in with the device flow instead (activation and poll): the SDK's Sign in with SplatterVault call.\n// This route is for browser (WebGL) builds and desktop apps with a loopback redirect: send gameId, code, codeVerifier\n// and redirectUri as JSON (see the raw sample); the answer is a sign-in with a refresh token, like an email sign-in."
           },
           {
             "lang": "C++",
             "label": "Unreal (C++)",
-            "source": "// POST /player-auth/splattervault/token with the Unreal plugin 0.1 (preview). Game client code: no API key (Game Id 42 in Project Settings).\n// Sv: USplatterVaultSubsystem::GetClientFor(this) (null until configured); capture Sv in continuations.\n// Engines sign in with the device flow instead (activation and poll): the SDK's Sign in with SplatterVault call.\n// This route is for browser (WebGL) builds and desktop apps with a loopback redirect: send gameId, code, codeVerifier\n// and redirectUri as JSON (see the raw sample); the answer is a sign-in with a refresh token, like an email sign-in."
+            "source": "// POST /player-auth/splattervault/token with the Unreal plugin 0.2 (preview). Game client code: no API key (Game Id 42 in Project Settings).\n// Sv: USplatterVaultSubsystem::GetClientFor(this) (null until configured); capture Sv in continuations.\n// Engines sign in with the device flow instead (activation and poll): the SDK's Sign in with SplatterVault call.\n// This route is for browser (WebGL) builds and desktop apps with a loopback redirect: send gameId, code, codeVerifier\n// and redirectUri as JSON (see the raw sample); the answer is a sign-in with a refresh token, like an email sign-in."
           },
           {
             "lang": "GDScript",
@@ -12748,7 +12775,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /player-auth/me with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerProfile me = await players.Auth.GetMeAsync();\nDebug.Log(me.Player.Id + \" signs in with \" + me.Identities.Count + \" account(s)\");"
+            "source": "// GET /player-auth/me with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerProfile me = await players.Auth.GetMeAsync();\nDebug.Log(me.Player.Id + \" signs in with \" + me.Identities.Count + \" account(s)\");"
           },
           {
             "lang": "C++",
@@ -12918,7 +12945,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// DELETE /player-auth/me with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.EraseMeAsync(); // cannot be undone: ask the player first"
+            "source": "// DELETE /player-auth/me with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nawait players.Auth.EraseMeAsync(); // cannot be undone: ask the player first"
           },
           {
             "lang": "C++",
@@ -13224,7 +13251,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/link/steam with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// ticketHex: the GetAuthTicketForWebApi(\"splattervault\") ticket as hex. identity_in_use: another player has it.\nSvPlayerProfile me = await players.Auth.LinkSteamAsync(ticketHex);"
+            "source": "// POST /player-auth/link/steam with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// ticketHex: the GetAuthTicketForWebApi(\"splattervault\") ticket as hex. identity_in_use: another player has it.\nSvPlayerProfile me = await players.Auth.LinkSteamAsync(ticketHex);"
           },
           {
             "lang": "C++",
@@ -13501,7 +13528,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// DELETE /player-auth/link/steam with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerProfile me = await players.Auth.UnlinkAsync(\"steam\"); // last_identity: it is the only way in"
+            "source": "// DELETE /player-auth/link/steam with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerProfile me = await players.Auth.UnlinkAsync(\"steam\"); // last_identity: it is the only way in"
           },
           {
             "lang": "C++",
@@ -13759,7 +13786,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /player-auth/link/email/remove with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerProfile me = await players.Auth.RemoveEmailAsync(currentPassword: password); // or oldCode: code"
+            "source": "// POST /player-auth/link/email/remove with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerProfile me = await players.Auth.RemoveEmailAsync(currentPassword: password); // or oldCode: code"
           },
           {
             "lang": "C++",
@@ -14047,7 +14074,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /player-data/me with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerData data = await players.Data.GetMineAsync(new[] { \"settings\" }); // the player and readonly stores\nvar settings = data.Player.Get(\"settings\", new GameSettings()); // GameSettings: your own class\nlong version = data.Player.VersionOf(\"settings\"); // 0: never saved. Send it back as ifVersion"
+            "source": "// GET /player-data/me with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvPlayerData data = await players.Data.GetMineAsync(new[] { \"settings\" }); // the player and readonly stores\nvar settings = data.Player.Get(\"settings\", new GameSettings()); // GameSettings: your own class\nlong version = data.Player.VersionOf(\"settings\"); // 0: never saved. Send it back as ifVersion"
           },
           {
             "lang": "C++",
@@ -14355,7 +14382,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// PATCH /player-data/me with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\ntry\n{\n    await players.Data.WriteAsync(new SvDataOps().Set(\"settings\", settings, ifVersion: version)); // version: what you read\n}\ncatch (SvApiException e) when (e.IsOutcomeUnknown)\n{\n    // No answer: it MAY have been applied. Read again before writing again; never just write it again.\n}\ncatch (SvApiException e) when (e.ErrorCode == \"version_conflict\")\n{\n    // Changed elsewhere since you read it: read again, then decide.\n}"
+            "source": "// PATCH /player-data/me with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\ntry\n{\n    await players.Data.WriteAsync(new SvDataOps().Set(\"settings\", settings, ifVersion: version)); // version: what you read\n}\ncatch (SvApiException e) when (e.IsOutcomeUnknown)\n{\n    // No answer: it MAY have been applied. Read again before writing again; never just write it again.\n}\ncatch (SvApiException e) when (e.ErrorCode == \"version_conflict\")\n{\n    // Changed elsewhere since you read it: read again, then decide.\n}"
           },
           {
             "lang": "C++",
@@ -14625,7 +14652,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /player-data/game with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvGameData news = await players.Data.GetGameDataAsync(new[] { \"motd\" }); // ETag-cached: unchanged data costs a 304\nstring motd = news.Data.Get(\"motd\", \"\");"
+            "source": "// GET /player-data/game with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvGameData news = await players.Data.GetGameDataAsync(new[] { \"motd\" }); // ETag-cached: unchanged data costs a 304\nstring motd = news.Data.Get(\"motd\", \"\");"
           },
           {
             "lang": "C++",
@@ -14901,7 +14928,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /player-data/games/42/public with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvGameData news = await players.Data.GetPublicAsync(keys: new[] { \"motd\" }); // no sign-in needed (a title screen)\nstring motd = news.Data.Get(\"motd\", \"\");"
+            "source": "// GET /player-data/games/42/public with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvGameData news = await players.Data.GetPublicAsync(keys: new[] { \"motd\" }); // no sign-in needed (a title screen)\nstring motd = news.Data.Get(\"motd\", \"\");"
           },
           {
             "lang": "C++",
@@ -15013,7 +15040,7 @@
           {
             "lang": "TypeScript",
             "label": "TypeScript (@splattervault/server)",
-            "source": "// POST /regions/nearest with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// Your match server knows the players' addresses; none is stored.\nconst { regions, basis } = await sv.regions.nearest([\"198.51.100.23\", \"203.0.113.54\"]);\nconst best = regions[0].slug; // e.g. NYC3: start the session there, or claim from your pool in that region\n// or from a pool covering its area. Each REST region row also has area (such as us-east), not yet in the types\n// of @splattervault/server 0.2.0: GET /regions/areas lists each area's regions."
+            "source": "// POST /regions/nearest with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// Your match server knows the players' addresses; none is stored.\nconst { regions, basis } = await sv.regions.nearest([\"198.51.100.23\", \"203.0.113.54\"]);\nconst best = regions[0].slug; // e.g. NYC3: start the session there, or claim from your pool in that region\n// or from a pool covering its area. Each REST region row also has area (such as us-east), in the types from\n// @splattervault/server 0.3.0: GET /regions/areas lists each area's regions."
           }
         ]
       }
@@ -16235,7 +16262,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /store/catalog with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreCatalog catalog = await players.Store.GetCatalogAsync();\nSvCatalogItem sword = catalog.Find(\"sword_basic\");\nlong? price = sword?.PriceIn(\"GOLD\"); // show this price, and send it as expectedPrice"
+            "source": "// GET /store/catalog with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreCatalog catalog = await players.Store.GetCatalogAsync();\nSvCatalogItem sword = catalog.Find(\"sword_basic\");\nlong? price = sword?.PriceIn(\"GOLD\"); // show this price, and send it as expectedPrice"
           },
           {
             "lang": "C++",
@@ -16467,7 +16494,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /store/me with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreHoldings mine = await players.Store.GetMineAsync();\nforeach (var b in mine.Balances) Debug.Log(b.Currency + \": \" + b.Amount); // and mine.Items"
+            "source": "// GET /store/me with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreHoldings mine = await players.Store.GetMineAsync();\nforeach (var b in mine.Balances) Debug.Log(b.Currency + \": \" + b.Amount); // and mine.Items"
           },
           {
             "lang": "C++",
@@ -16731,7 +16758,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// GET /store/me/history with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreHistoryPage page = await players.Store.GetHistoryAsync(); // 50 a page, newest first\nSvStoreHistoryPage older = page.Next != null ? await players.Store.GetHistoryAsync(before: page.Next) : null;"
+            "source": "// GET /store/me/history with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreHistoryPage page = await players.Store.GetHistoryAsync(); // 50 a page, newest first\nSvStoreHistoryPage older = page.Next != null ? await players.Store.GetHistoryAsync(before: page.Next) : null;"
           },
           {
             "lang": "C++",
@@ -17023,7 +17050,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /store/me/purchases with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// expectedPrice (100): the price the player saw. The SDK keeps every purchase, with its key, until it is answered.\ntry\n{\n    SvStoreTxnResult bought = await players.Store.PurchaseAsync(\"sword_basic\", \"GOLD\", 100); // trust bought.Balances\n}\ncatch (SvApiException e) when (e.IsPending)\n{\n    // Still kept (no answer, 408, 429, 5xx...): it may yet go through. Offer \"Finish\" (ResumePendingAsync()), never\n    // \"Buy\" again while anything is pending: a new purchase without e.IdempotencyKey could charge twice.\n}"
+            "source": "// POST /store/me/purchases with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\n// expectedPrice (100): the price the player saw. The SDK keeps every purchase, with its key, until it is answered.\ntry\n{\n    SvStoreTxnResult bought = await players.Store.PurchaseAsync(\"sword_basic\", \"GOLD\", 100); // trust bought.Balances\n}\ncatch (SvApiException e) when (e.IsPending)\n{\n    // Still kept (no answer, 408, 429, 5xx...): it may yet go through. Offer \"Finish\" (ResumePendingAsync()), never\n    // \"Buy\" again while anything is pending: a new purchase without e.IdempotencyKey could charge twice.\n}"
           },
           {
             "lang": "C++",
@@ -17311,7 +17338,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /store/me/consume with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreTxnResult used = await players.Store.ConsumeSkuAsync(\"potion_small\", 1); // oldest first\n// A one-of-a-kind copy: ConsumeInstanceAsync(instanceId). e.IsPending: kept unfinished, finish it with ResumePendingAsync()."
+            "source": "// POST /store/me/consume with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvStoreTxnResult used = await players.Store.ConsumeSkuAsync(\"potion_small\", 1); // oldest first\n// A one-of-a-kind copy: ConsumeInstanceAsync(instanceId). e.IsPending: kept unfinished, finish it with ResumePendingAsync()."
           },
           {
             "lang": "C++",
@@ -17591,7 +17618,7 @@
           {
             "lang": "C#",
             "label": "Unity SDK (C#)",
-            "source": "// POST /store/me/platform-purchases/meta with the Unity SDK 4.0 (preview). Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvMetaSyncResult sync = await players.Store.SyncMetaPurchasesAsync(); // after a purchase and at start-up"
+            "source": "// POST /store/me/platform-purchases/meta with the Unity SDK 4.0. Game client code: no API key.\n// using SplatterVault.Core; using SplatterVault.Players; players = new SvPlayers(42) (your game id), made once and kept.\nSvMetaSyncResult sync = await players.Store.SyncMetaPurchasesAsync(); // after a purchase and at start-up"
           },
           {
             "lang": "C++",
@@ -24739,7 +24766,7 @@
             }
           }
         },
-        "description": "Retired: always answers 400 with errors[0].code subscription_sessions_retired, and starts nothing. Every server now runs on credits, and a plan's monthly credits pay for it: start a credit server instead with POST /credits/sessions (sessions.createCredit, same body). Subscription sessions that already exist can still be listed, stopped, renamed, rescheduled, cancelled and deleted with the other /subscriptions/sessions routes.",
+        "description": "Retired: always answers 400 with errors[0].code subscription_sessions_retired, and starts nothing. Every server now runs on credits, and a plan's monthly credits pay for it: start a credit server instead with POST /credits/sessions (sessions.createCredit, same body). Subscription sessions that already exist can still be listed, stopped, renamed, rescheduled, cancelled and deleted with the other /subscriptions/sessions routes. Deleting (DELETE /subscriptions/sessions/{sessionId}, sessions.deletePending) also takes a credit session that is still Pending or Scheduled.",
         "summary": "Retired: create a subscription session",
         "deprecated": true,
         "operationId": "sessions.createSubscription",
@@ -25488,6 +25515,143 @@
             "lang": "TypeScript",
             "label": "TypeScript (@splattervault/server)",
             "source": "// POST /subscriptions/sessions/1234/cancel-schedule with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\nawait sv.sessions.subscription.cancelSchedule(sessionId);"
+          }
+        ]
+      }
+    },
+    "/subscriptions/sessions/{sessionId}": {
+      "delete": {
+        "responses": {
+          "200": {
+            "description": "Session deleted (Not Active)",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteSessionAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Can only delete pending or scheduled sessions: the session is no longer Pending or Scheduled. Read it (GET /game-sessions/{id}, sessions.get): Active means it started, so stop it (sessions.stopCredit, or sessions.stopSubscription for a subscription session); Not Active means it already ended (for example an earlier delete whose answer was lost), and there is nothing left to do.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the credential is not valid",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This session is not owned by you: the caller is not one of the callers above. A member needs org:stop_sessions on the session's organization (an edit share is not enough for an organization's session); an organization API key needs org:stop_sessions, or org:stop_own_sessions for a session it started itself, and is refused for another organization's session. A platform ban answers PlatformBanRefusal (banned: true) instead.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlatformBanRefusal"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game session not found: no session has this id.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          }
+        },
+        "description": "Deletes a session that has not started yet: status Pending (its server is still starting) or Scheduled. It takes a session of any type, credit sessions included, despite the /subscriptions path. Use it to clean up a session you no longer need before it is Active: stop (sessions.stopCredit, sessions.stopSubscription) refuses a session that is not Active with 400. The session ends Not Active and the time it spent starting is not billed to it. Its server: a server started for this session alone is removed, on some providers in the background after this answers, and a match on a shared container host has its container stopped. A session claimed from a warm pool (serverPools.claim) never removes the pool's server: a container-backed pool server goes back to its pool at once; any other pool server goes back once it reports that this session's launch was refused, normally within a minute, and until then it stays with this session and is metered to the pool's payer as a server in use. A Scheduled session has no server yet: nothing is removed. A Scheduled session can also be cancelled with sessions.cancelScheduledCredit or sessions.cancelScheduledSubscription (the same cancel, for any session type): they take only a Scheduled session, announce it as a session update rather than a deletion, record scheduled_session_cancelled as its server record's reason (this route records deleted_before_start), and do not accept a person it was shared with. Caller: the person who started it; a member of its organization holding org:stop_sessions; for a personal session (no organization), a person it was shared with for editing; an organization API key of its organization holding org:stop_sessions (any session of the organization), or the key that started it holding org:stop_own_sessions. Where RBAC enforcement is on (production), the key that started a session needs org:stop_own_sessions or org:stop_sessions to delete it.",
+        "summary": "Delete a session that has not started",
+        "operationId": "sessions.deletePending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "tags": [
+          "Game-server sessions"
+        ],
+        "security": [
+          {
+            "websiteSession": []
+          },
+          {
+            "personalApiKey": []
+          },
+          {
+            "orgApiKey": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "# Pending or Scheduled sessions only (credit sessions too): clean up a server that is still starting.\ncurl -X DELETE 'https://splattervault.com/rest/subscriptions/sessions/1234' \\\n  -H \"X-API-Key: $SV_API_KEY\""
           }
         ]
       }

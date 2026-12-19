@@ -392,6 +392,12 @@ TSvFuture<FSvStopSessionResult> FSvServerSessions::Stop(int64 SessionId, const F
 	return SendObject<FSvStopSessionResult>(Http, At(TEXT("sessions.stopCredit"), TEXT("sessionId"), Id(SessionId), GEmptyBody), Options);
 }
 
+TSvFuture<FSvDeleteSessionResult> FSvServerSessions::DeletePending(int64 SessionId, const FSvRequestOptions& Options)
+{
+	// A DELETE with no body (Node and Unity send none), on the /subscriptions path whatever the session's type.
+	return SendObject<FSvDeleteSessionResult>(Http, At(TEXT("sessions.deletePending"), TEXT("sessionId"), Id(SessionId)), Options);
+}
+
 TSvFuture<FSvServerSession> FSvServerSessions::Rename(int64 SessionId, const FString& FriendlyName, const FSvRequestOptions& Options)
 {
 	return SendObject<FSvServerSession>(Http, At(TEXT("sessions.renameCredit"), TEXT("sessionId"), Id(SessionId), RenameBody(FriendlyName)), Options);

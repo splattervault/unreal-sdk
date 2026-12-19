@@ -27,7 +27,8 @@ namespace
 		double TimeoutSeconds;
 	};
 
-	// Copied from the Node SDK's src/operations.ts (v0.8.0). SLOW = 60 s, IMPORT = 120 s, no timeout = 0.
+	// Copied from the Node SDK's src/operations.ts (v0.8.0 plus sessions.deletePending, unreleased). SLOW = 60 s,
+	// IMPORT = 120 s, no timeout = 0.
 	const FExpectedRow GNodeRows[] = {
 		{TEXT("sessions.createCredit"), TEXT("POST"), TEXT("/credits/sessions"), ESvServerRetry::Never, 60.0},
 		{TEXT("sessions.listCredit"), TEXT("GET"), TEXT("/credits/sessions"), ESvServerRetry::Safe, 0.0},
@@ -41,6 +42,7 @@ namespace
 		{TEXT("sessions.renameSubscription"), TEXT("PUT"), TEXT("/subscriptions/sessions/{sessionId}/friendly-name"), ESvServerRetry::Never, 0.0},
 		{TEXT("sessions.rescheduleSubscription"), TEXT("PUT"), TEXT("/subscriptions/sessions/{sessionId}/schedule"), ESvServerRetry::Never, 0.0},
 		{TEXT("sessions.cancelScheduledSubscription"), TEXT("POST"), TEXT("/subscriptions/sessions/{sessionId}/cancel-schedule"), ESvServerRetry::Never, 0.0},
+		{TEXT("sessions.deletePending"), TEXT("DELETE"), TEXT("/subscriptions/sessions/{sessionId}"), ESvServerRetry::Never, 60.0},
 		{TEXT("sessions.listMine"), TEXT("GET"), TEXT("/game-sessions/my-sessions"), ESvServerRetry::Safe, 0.0},
 		{TEXT("sessions.get"), TEXT("GET"), TEXT("/game-sessions/{id}"), ESvServerRetry::Safe, 0.0},
 		{TEXT("games.getConfigurableArgs"), TEXT("GET"), TEXT("/game-types/{id}/configurable-args"), ESvServerRetry::Safe, 0.0},
@@ -95,8 +97,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvServerContractTableTest, "SplatterVault.Serv
 bool FSvServerContractTableTest::RunTest(const FString& Parameters)
 {
 	const TConstArrayView<FSvOperationSpec> Table = SvServerOperations();
-	TestEqual(TEXT("the table has 59 rows"), Table.Num(), 59);
-	TestEqual(TEXT("the expected list has 59 rows"), (int32)UE_ARRAY_COUNT(GNodeRows), 59);
+	TestEqual(TEXT("the table has 60 rows"), Table.Num(), 60);
+	TestEqual(TEXT("the expected list has 60 rows"), (int32)UE_ARRAY_COUNT(GNodeRows), 60);
 	TSet<FString> Seen;
 	for (const FSvOperationSpec& Op : Table) Seen.Add(Op.Id);
 	TestEqual(TEXT("the ids are unique"), Seen.Num(), Table.Num());

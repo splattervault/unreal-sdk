@@ -184,8 +184,29 @@ struct SPLATTERVAULTSERVER_API FSvServerSizeInfo
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
 	FString FriendlyName;
 
+	/**
+	 * The rate the payer is billed, in credits per minute: for a server an organization pays for, after the
+	 * organization's discount on this game (ListCreditsPerMinute is the rate before it).
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
 	double CreditsPerMinute = 0;
+
+	/** The size's rate before the paying organization's discount; sent only when an organization pays for the server. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
+	bool HasListCreditsPerMinute = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
+	double ListCreditsPerMinute = 0;
+
+	/**
+	 * The paying organization's discount on this game, in percent (0 when it has none); sent only when an organization
+	 * pays for the server.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
+	bool HasDiscountPercent = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
+	double DiscountPercent = 0;
 };
 
 /** A game-server session (Unity GameSession, Node ServerSession). */
@@ -602,6 +623,21 @@ struct SPLATTERVAULTSERVER_API FSvCancelScheduleResult
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
 	FString Message;
 
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
+	FSvServerSession Session;
+};
+
+/** The answer of Sessions().DeletePending (DELETE /subscriptions/sessions/{id}): Node DeleteSessionAnswer, Unity DeleteSessionResult. */
+USTRUCT(BlueprintType)
+struct SPLATTERVAULTSERVER_API FSvDeleteSessionResult
+{
+	GENERATED_BODY()
+
+	/** The API's confirmation sentence. */
+	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
+	FString Message;
+
+	/** The deleted session, now Not Active. */
 	UPROPERTY(BlueprintReadOnly, Category = "SplatterVault|Server|Sessions")
 	FSvServerSession Session;
 };

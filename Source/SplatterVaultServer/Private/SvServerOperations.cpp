@@ -5,8 +5,9 @@
 
 namespace
 {
-	// The rows of the Node SDK's src/operations.ts (v0.8.0), in its order. bRead is true for every GET and for the POSTs
-	// Node marks read: true (Unity: Read = read || GET). Timeouts: 60 = SLOW, 120 = IMPORT.
+	// The rows of the Node SDK's src/operations.ts (v0.8.0 plus sessions.deletePending, unreleased), in its order. bRead
+	// is true for every GET and for the POSTs Node marks read: true (Unity: Read = read || GET). Timeouts: 60 = SLOW,
+	// 120 = IMPORT.
 	const FSvOperationSpec GOperations[] = {
 	{TEXT("sessions.createCredit"), TEXT("POST"), TEXT("/credits/sessions"), ESvServerRetry::Never, 60, false, false, false},
 	{TEXT("sessions.listCredit"), TEXT("GET"), TEXT("/credits/sessions"), ESvServerRetry::Safe, 0, true, false, false},
@@ -20,6 +21,7 @@ namespace
 	{TEXT("sessions.renameSubscription"), TEXT("PUT"), TEXT("/subscriptions/sessions/{sessionId}/friendly-name"), ESvServerRetry::Never, 0, false, false, false},
 	{TEXT("sessions.rescheduleSubscription"), TEXT("PUT"), TEXT("/subscriptions/sessions/{sessionId}/schedule"), ESvServerRetry::Never, 0, false, false, false},
 	{TEXT("sessions.cancelScheduledSubscription"), TEXT("POST"), TEXT("/subscriptions/sessions/{sessionId}/cancel-schedule"), ESvServerRetry::Never, 0, false, false, false},
+	{TEXT("sessions.deletePending"), TEXT("DELETE"), TEXT("/subscriptions/sessions/{sessionId}"), ESvServerRetry::Never, 60, false, false, false},
 	{TEXT("sessions.listMine"), TEXT("GET"), TEXT("/game-sessions/my-sessions"), ESvServerRetry::Safe, 0, true, false, false},
 	{TEXT("sessions.get"), TEXT("GET"), TEXT("/game-sessions/{id}"), ESvServerRetry::Safe, 0, true, false, false},
 	{TEXT("games.getConfigurableArgs"), TEXT("GET"), TEXT("/game-types/{id}/configurable-args"), ESvServerRetry::Safe, 0, true, false, false},

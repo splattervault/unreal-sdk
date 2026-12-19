@@ -2,10 +2,11 @@
 
 // Integration test of the keyed client against the studio API mock in tools/sdk-mock (node tools/sdk-mock/server.mjs
 // --port 8787). It sends real calls through the engine HTTP stack (FSvUnrealHttpTransport, the default transport) to
-// every keyed or public route the mock serves: GET /regions/areas, POST /regions/player-areas and GET
-// /regions/ready-times. The mock serves no other studio-backend route (sessions, billing, server pools, studio data,
-// studio store and player-auth/studio all answer 404), so none is called here. It runs only when SV_MOCK_URL names
-// the mock (for example http://127.0.0.1:8787/rest); without it the test logs a warning and passes.
+// the region routes the mock serves: GET /regions/areas, POST /regions/player-areas and GET /regions/ready-times.
+// The mock also serves the game-server session routes a matchmaker uses (create, list, get, stop, delete while
+// pending), which this test does not call yet; it serves no other studio-backend route (billing, server pools, studio
+// data, studio store and player-auth/studio all answer 404). It runs only when SV_MOCK_URL names the mock (for example
+// http://127.0.0.1:8787/rest); without it the test logs a warning and passes.
 
 #if SV_SERVER_ENGINE_SUPPORTED
 #include "SplatterVaultServerClient.h"

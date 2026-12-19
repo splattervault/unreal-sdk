@@ -16,6 +16,7 @@ bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvServerSizeInfo& Out);
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvServerSession& Out);
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvStopSessionResult& Out);
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvCancelScheduleResult& Out);
+bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvDeleteSessionResult& Out);
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvLaunchArgumentOption& Out);
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvLaunchArgument& Out);
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvPoolClaimResult& Out);

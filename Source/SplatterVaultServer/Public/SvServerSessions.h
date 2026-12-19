@@ -101,6 +101,20 @@ public:
 	/** Stops a credit session and bills it: the session, its hours and its cost. POST /credits/sessions/{sessionId}/stop. */
 	TSvFuture<FSvStopSessionResult> Stop(int64 SessionId, const FSvRequestOptions& Options = FSvRequestOptions());
 
+	/**
+	 * Deletes a session that has not started yet: status Pending (its server is still starting) or Scheduled, of any type
+	 * (credit or subscription). Stop refuses such a session with 400 ("Can only stop active sessions"). The session ends
+	 * Not Active and SplatterVault releases its server; nothing ran for a Scheduled session. For a Scheduled session,
+	 * CancelSchedule (or Subscription().CancelSchedule) is the alternative.
+	 * Fails with 400 ("Can only delete pending or scheduled sessions") when the session is no longer Pending or Scheduled:
+	 * read it (Get) to see why. Active: stop it instead. Not Active: it already ended (for example an earlier delete
+	 * whose answer was lost). 403 when the caller may not stop it (an organization key needs Stop own sessions,
+	 * org:stop_own_sessions, for its own sessions, or Stop sessions, org:stop_sessions) and 404 for an unknown id.
+	 * Never sent again by the SDK, like Stop: after a lost answer the error has OutcomeUnknown.
+	 * DELETE /subscriptions/sessions/{sessionId} (sessions.deletePending).
+	 */
+	TSvFuture<FSvDeleteSessionResult> DeletePending(int64 SessionId, const FSvRequestOptions& Options = FSvRequestOptions());
+
 	/** Sets a session's friendly name (at most 255 characters). PUT /credits/sessions/{sessionId}/friendly-name. */
 	TSvFuture<FSvServerSession> Rename(int64 SessionId, const FString& FriendlyName, const FSvRequestOptions& Options = FSvRequestOptions());
 

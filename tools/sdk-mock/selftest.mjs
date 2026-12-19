@@ -30,7 +30,8 @@ const verbose = process.argv.includes("--verbose");
 const KNOWN_DEVIATIONS = {
   "GET /store/catalog 304": "the API's weak ETag + If-None-Match on every JSON GET; spec lists only 200",
   "GET /player-auth/me 304": "the API's weak ETag on every JSON GET; spec lists no 304",
-  "GET /store/me 304": "the API's weak ETag on every JSON GET; spec lists no 304"
+  "GET /store/me 304": "the API's weak ETag on every JSON GET; spec lists no 304",
+  "GET /game-sessions/{id} 400": "Ts.ED's cast error for a non-numeric id (the API sends it); spec lists no 400"
 };
 
 let checks = 0;
@@ -106,6 +107,7 @@ async function main() {
     await flow(mock);
     await ttlFlow();
     await shortActivationFlow();
+    await sessionsFlow();
   } finally {
     mock.server.close();
   }
@@ -590,6 +592,202 @@ async function shortActivationFlow() {
     ok(limited.json.error === "rate_limited" && limited.headers.get("retry-after") !== null, "20 pending codes per address: rate_limited with Retry-After");
     const log = JSON.stringify(await control("GET", "/requests"));
     ok(!log.includes(a.deviceCode), "request log: no device code");
+  } finally {
+    m.server.close();
+    base = saved;
+  }
+}
+
+async function sessionsFlow() {
+  console.log("16. game-server sessions (separate mock): create, list, poll to ready, stop, delete, refusals, faults");
+  const m = await startMock({ port: 0, host: "127.0.0.1", quiet: true });
+  const saved = base;
+  base = `http://127.0.0.1:${m.port}`;
+  const K = { "X-API-Key": "sv_org_mock_key" };
+  const create = (extra, label, expect = 201) => call("POST", "/credits/sessions", { headers: K, expect, label,
+    body: { gameTypeConfigKey: m.test.gameKey, region: "us-east", friendlyName: "mm-selftest", playerIps: ["203.0.113.5"],
+      environmentVariables: { "-matchId": "selftest" }, idleTimeoutMinutes: 15, autoDestroyOnProcessExit: true, ...extra } });
+  // A create with exactly this body (nothing added), for the refusals' order.
+  const createRaw = (body, label, expect = 400) => call("POST", "/credits/sessions", { headers: K, expect, label, body });
+  const get = (id, label) => call("GET", `/game-sessions/${id}?slim=true`, { headers: K, expect: 200, label });
+  // A plain request (no spec check): for answers the description does not list, or lists with a header this one leaves out.
+  const plain = async (method, path, body, headers = K) => {
+    const res = await fetch(base + "/rest" + path, { method, headers: { ...headers, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined });
+    const text = await res.text();
+    return { status: res.status, headers: res.headers, json: text ? JSON.parse(text) : undefined };
+  };
+  const isPlatform = (j, status, message) => j && j.status === status && typeof j.name === "string" && Array.isArray(j.errors) &&
+    (message === undefined || j.message === message);
+  try {
+    const c = (await create({}, "sessions: create")).json;
+    ok(c.status === "Pending" && c.region === "NYC3" && c.requestedArea === "us-east" && !("connection" in c) && c.ready === false &&
+      c.readyDeadlineAt === null && c.gameTypeConfigId === m.test.gameId && c.friendlyName === "mm-selftest" && c.slaveIp === null,
+    "create: Pending in us-east's first region, no address yet, no connection key (as the API's create answer)");
+    const both = (await call("GET", "/credits/sessions?status=Pending%2CActive", { headers: K, expect: 200, label: "sessions: list Pending,Active" })).json;
+    ok(both.length === 1 && both[0].id === c.id && both[0].connection === null, "list: the new session by status Pending,Active, connection null");
+    ok(JSON.stringify(both[0].configuredArgs) === "{}" && both[0].serverSize === null && both[0].createdBy === null,
+      "list: the list's own fields (configuredArgs, serverSize, createdBy)");
+    ok((await call("GET", "/credits/sessions?status=Active", { headers: K, expect: 200, label: "sessions: list Active" })).json.length === 0, "list: none Active yet");
+    const bad = await call("GET", "/credits/sessions?status=Running", { headers: K, expect: 500, label: "sessions: list by a status that is not one" });
+    ok(isPlatform(bad.json, 500) && bad.json.name === "InternalServerError" && /^Something went wrong on our side\. Please try again\. \(ref: [0-9a-f]{32}\)$/.test(bad.json.message),
+      "list: an unknown status is the API's 500 (Postgres enum), generic sentence");
+    await call("GET", "/credits/sessions?status=Active%2C", { headers: K, expect: 500, label: "sessions: list with an empty status in the list" });
+    ok((await call("GET", "/credits/sessions?status=", { headers: K, expect: 200, label: "sessions: list with status=" })).json.length === 1, "list: status= is no filter");
+
+    const g1 = (await get(c.id, "sessions: first poll")).json;
+    ok(g1.status === "Active" && g1.ready === false && g1.slaveIp.startsWith("203.0.113.") && g1.slavePort === 8100 &&
+      g1.connection.host === g1.slaveIp && g1.connection.primaryPort === 8100 && g1.connection.ports[0].id === "game" &&
+      g1.connection.url === undefined, "first poll: Active with an address (documentation range), not ready");
+    ok(g1.readyDeadlineAt === null, "first poll: Active but not registered: readyDeadlineAt null (as a booting real server)");
+    ok(g1.connection.password === g1.code && g1.connection.code === g1.code && g1.connection.showPassword === true &&
+      g1.connection.serverName === "mm-selftest" && g1.connection.instructions === null, "connection: password = code (as the API), serverName = friendlyName");
+    const g2 = (await get(c.id, "sessions: second poll")).json;
+    ok(g2.ready === true && typeof g2.readyAt === "string", "second poll: ready");
+    ok(Date.parse(g2.readyDeadlineAt) - Date.parse(g2.readyAt) === 300000, "second poll: registered, readyDeadlineAt = registration + 300 s");
+    ok((await call("GET", "/credits/sessions?status=Active", { headers: K, expect: 200, label: "sessions: list Active" })).json[0]?.id === c.id, "list: now Active");
+
+    const st = (await call("POST", `/credits/sessions/${c.id}/stop`, { headers: K, body: {}, expect: 200, label: "sessions: stop" })).json;
+    ok(st.session.status === "Not Active" && st.session.stopReason === "USER_REQUESTED" && st.session.stopReasonDetails?.message === "Session stopped by user" &&
+      st.totalCost === 0 && typeof st.totalHours === "number" && !("connection" in st.session), "stop: Not Active, USER_REQUESTED, no connection key");
+    ok(isPlatform((await call("POST", `/credits/sessions/${c.id}/stop`, { headers: K, body: {}, expect: 400, label: "sessions: stop again" })).json, 400, "Can only stop active sessions"), "stop again: 400 Can only stop active sessions");
+    ok((await get(c.id, "sessions: poll an ended session")).json.status === "Not Active", "an ended session stays ended");
+
+    const d = (await create({ friendlyName: "mm-selftest-delete" }, "sessions: create to delete")).json;
+    const del = (await call("DELETE", `/subscriptions/sessions/${d.id}`, { headers: K, expect: 200, label: "sessions: delete while Pending" })).json;
+    ok(del.message === "Session deleted and droplet destroyed" && del.session.status === "Not Active" && !("connection" in del.session),
+      "delete while Pending: the API's message, Not Active, no connection key");
+    ok(isPlatform((await call("DELETE", `/subscriptions/sessions/${d.id}`, { headers: K, expect: 400, label: "sessions: delete again" })).json, 400, "Can only delete pending or scheduled sessions"), "delete again: 400");
+    const e = (await create({ friendlyName: "mm-selftest-pending" }, "sessions: create to stop while pending")).json;
+    ok(isPlatform((await call("POST", `/credits/sessions/${e.id}/stop`, { headers: K, body: {}, expect: 400, label: "sessions: stop while Pending" })).json, 400, "Can only stop active sessions"), "stop while Pending: 400");
+    await get(e.id, "sessions: poll to Active");
+    ok(isPlatform((await call("DELETE", `/subscriptions/sessions/${e.id}`, { headers: K, expect: 400, label: "sessions: delete once Active" })).json, 400), "delete once Active: 400");
+
+    // Refusals
+    const noKey = (await call("POST", "/credits/sessions", { body: { gameTypeConfigKey: m.test.gameKey }, expect: 401, label: "sessions: create without a key" })).json;
+    ok(isPlatform(noKey, 401, "Authentication required") && noKey.name === "UNAUTHORIZED" && noKey.errors.length === 0, "no key: 401 Authentication required, errors []");
+    await call("GET", "/credits/sessions", { expect: 401, label: "sessions: list without a key" });
+    await call("GET", `/game-sessions/${c.id}`, { expect: 401, label: "sessions: get without a key" });
+    await call("POST", `/credits/sessions/${e.id}/stop`, { body: {}, expect: 401, label: "sessions: stop without a key" });
+    await call("DELETE", `/subscriptions/sessions/${e.id}`, { expect: 401, label: "sessions: delete without a key" });
+    ok(isPlatform((await call("GET", "/game-sessions/999999", { headers: K, expect: 404, label: "sessions: get unknown" })).json, 404, "Game session not found"), "unknown id: 404 Game session not found");
+    await call("POST", "/credits/sessions/999999/stop", { headers: K, body: {}, expect: 404, label: "sessions: stop unknown" });
+    await call("DELETE", "/subscriptions/sessions/999999", { headers: K, expect: 404, label: "sessions: delete unknown" });
+    await call("GET", "/game-sessions/abc", { headers: K, expect: 400, label: "sessions: get a non-numeric id" });
+    const mine = await plain("GET", "/game-sessions/my-sessions");
+    ok(mine.status === 404 && isPlatform(mine.json, 404, 'Resource "/rest/game-sessions/my-sessions" not found') && mine.json.name === "NOT_FOUND",
+      "a platform route the mock does not serve: Ts.ED's NOT_FOUND");
+    const nearest = await plain("POST", "/regions/nearest", { playerIps: ["203.0.113.1"] });
+    ok(nearest.status === 404 && nearest.json.name === "NOT_FOUND" && !("error" in nearest.json), "an unserved region route: NOT_FOUND, platform shape");
+    ok((await create({ gameTypeConfigKey: "org_Nope_1_x" }, "sessions: unknown game key", 400)).json.message === "Game type configuration not found for key: org_Nope_1_x", "unknown game key: the API's message");
+    ok((await create({ gameTypeConfigKey: " " + m.test.gameKey }, "sessions: game key with a space", 400)).json.message === `Game type configuration not found for key:  ${m.test.gameKey}`, "game key: matched exactly as sent (not trimmed)");
+    ok((await create({ gameTypeConfigKey: 7 }, "sessions: a number as game key", 400)).json.message === "Unknown game. Send the game's gameTypeConfigKey, or the exact gameType of an active game.", "a non-string key: the API's unknown-game message");
+    ok((await createRaw({ region: "us-east" }, "sessions: no game")).json.message === "Game type is required. Provide gameTypeConfigKey or gameType.", "no game: the API's message");
+    const legacy = (await createRaw({ gameType: "SvMockGame", friendlyName: "mm-selftest-legacy" }, "sessions: legacy gameType", 201)).json;
+    ok(legacy.status === "Pending" && legacy.gameType === "SvMockGame" && legacy.region === "NYC3", "legacy gameType (the exact name): accepted, region NYC3 by default");
+    ok((await createRaw({ gameType: "svmockgame" }, "sessions: gameType in another case")).json.message.startsWith("Unknown game."), "gameType: exact name only");
+    const longRegion = "x".repeat(40);
+    ok((await create({ region: longRegion }, "sessions: unknown region", 400)).json.message ===
+      `Unknown region "${"x".repeat(32)}": use a region code such as NYC3, AUTO, or an area: us-east, us-central, us-west, europe, southeast-asia, south-asia, oceania, latam`,
+    "unknown region: the API's text, 32 characters echoed");
+    ok((await create({ region: "   " }, "sessions: whitespace-only region", 400)).json.message.startsWith('Unknown region "   "'), "whitespace-only region: 400 (only \"\" is the default)");
+    ok((await create({ region: 5 }, "sessions: a number as region", 400)).json.message.startsWith('Unknown region "5"'), "a non-string region: 400");
+    ok((await create({ region: "", friendlyName: "mm-selftest-empty-region" }, "sessions: empty region")).json.region === "NYC3", "region \"\": NYC3");
+    ok((await create({ playerIps: Array.from({ length: 33 }, (_, i) => "203.0.113." + i) }, "sessions: 33 player IPs", 400)).json.message === "playerIps accepts at most 32 addresses", "33 player IPs: the API's message");
+    ok((await create({ playerIps: ["203.0.113.1", "not-an-ip"] }, "sessions: a player IP that is not one", 400)).json.message === "playerIps[1] is not an IPv4 or IPv6 address", "a bad player IP: the API's message with its index");
+    ok((await create({ playerIps: "203.0.113.1" }, "sessions: playerIps not a list", 400)).json.message === "playerIps must be an array of IP address strings", "playerIps not a list: the API's message");
+    ok((await create({ playerIps: [" 2001:db8::1 "], friendlyName: "mm-selftest-v6" }, "sessions: an IPv6 player (spaces trimmed)")).json.status === "Pending", "an IPv6 player IP: accepted");
+    // The API's order: region, then playerIps, then the game.
+    ok((await createRaw({ region: "mars", playerIps: ["nope"], gameTypeConfigKey: "org_Nope" }, "sessions: order 1")).json.message.startsWith("Unknown region"), "order: the region is checked first");
+    ok((await createRaw({ playerIps: ["nope"], gameTypeConfigKey: "org_Nope" }, "sessions: order 2")).json.message === "playerIps[0] is not an IPv4 or IPv6 address", "order: then playerIps");
+    ok((await createRaw({ gameTypeConfigKey: "org_Nope", idleTimeoutMinutes: 1 }, "sessions: order 3")).json.message.startsWith("Game type configuration not found"), "order: then the game, before the idle timeout");
+    ok((await create({ idleTimeoutMinutes: 4 }, "sessions: idle timeout under 5", 400)).json.message === "idleTimeoutMinutes must be a whole number of minutes between 5 and 1440, or omitted", "idle timeout: the API's message");
+    const r1 = (await create({ region: "nyc1", friendlyName: "mm-selftest-region" }, "sessions: region code in lower case")).json;
+    ok(r1.region === "NYC1" && r1.requestedArea === null, "region code: upper-cased, no requestedArea");
+    const r2 = (await create({ region: "AUTO", playerIps: ["198.51.100.7"], friendlyName: "mm-selftest-auto" }, "sessions: AUTO")).json;
+    ok(r2.region === "FRA1", "AUTO with a 198.51.100.x player: FRA1");
+
+    // Settings: host name, url, no ready field, an end, registration
+    await control("POST", "/sessions/config", { host: "hostname", browserUrl: true });
+    const h = (await create({ friendlyName: "mm-selftest-host" }, "sessions: create (hostname, browser url)")).json;
+    const h1 = (await get(h.id, "sessions: hostname first poll")).json;
+    ok(h1.connection.host === `s${h.id}.sessions.sv-mock.test` && h1.connection.url === undefined, "hostname mode: a mock host name, no url before ready");
+    const h2 = (await get(h.id, "sessions: hostname ready")).json;
+    ok(h2.connection.url === `wss://${h2.slaveIp}:8100` && h2.connection.ports[0].url === h2.connection.url && typeof h2.connection.tlsExpiresAt === "string", "browserUrl: wss:// on the IP once ready");
+    await control("POST", "/sessions/config", { reset: true, readyField: false });
+    const n = (await create({ friendlyName: "mm-selftest-noready" }, "sessions: create (no ready field)")).json;
+    const n2 = (await get(n.id, "sessions: no ready field, poll")).json;
+    ok(!("ready" in n) && !("readyAt" in n) && !("readyDeadlineAt" in n) && !("ready" in n2) && !("readyDeadlineAt" in n2),
+      "readyField false: no ready, readyAt or readyDeadlineAt");
+    await control("POST", "/sessions/config", { reset: true, registerAfterPolls: 1, readyAfterPolls: null });
+    const p = (await create({ friendlyName: "mm-selftest-claimed" }, "sessions: create (registered with Active: a pool claim)")).json;
+    const p1 = (await get(p.id, "sessions: registered first poll")).json;
+    ok(p1.status === "Active" && p1.ready === false && Date.parse(p1.readyDeadlineAt) - Date.parse(p1.serverStart) === 300000,
+      "registerAfterPolls 1: Active and registered on the first poll, readyDeadlineAt = now + 300 s");
+    const back = await control("POST", "/sessions/set", { id: p.id, deadlinePassed: true });
+    ok(back.session.ready === false && Date.parse(back.session.readyDeadlineAt) < Date.now(), "set deadlinePassed: the deadline is in the past, still not ready");
+    ok(Date.parse((await get(p.id, "sessions: poll after the deadline")).json.readyDeadlineAt) < Date.now(), "a later poll keeps the back-dated deadline");
+    const at = "2026-01-02T03:04:05.000Z";
+    ok((await control("POST", "/sessions/set", { id: p.id, readyDeadlineAt: at })).session.readyDeadlineAt === at, "set readyDeadlineAt: as given");
+    ok((await control("POST", "/sessions/set", { id: p.id, readyDeadlineAt: "soon" })).error === "bad_request", "set readyDeadlineAt: not a date is 400");
+    await control("POST", "/sessions/config", { reset: true, readyAfterPolls: null });
+    const u = (await create({ friendlyName: "mm-selftest-unregistered" }, "sessions: create (Active, never ready)")).json;
+    const u1 = (await get(u.id, "sessions: Active, not registered")).json;
+    const u2 = (await get(u.id, "sessions: registered on poll 2")).json;
+    ok(u1.readyDeadlineAt === null && typeof u2.readyDeadlineAt === "string" && u2.ready === false,
+      "defaults: Active (deadline null) on poll 1, registered (deadline set) on poll 2, never ready");
+    await control("POST", "/sessions/config", { reset: true, endAfterPolls: 2, stopReason: "GAME_CRASH" });
+    const x = (await create({ friendlyName: "mm-selftest-crash" }, "sessions: create (ends on poll 2)")).json;
+    await get(x.id, "sessions: crash first poll");
+    const x2 = (await get(x.id, "sessions: crash second poll")).json;
+    ok(x2.status === "Not Active" && x2.stopReason === "GAME_CRASH", "endAfterPolls: Not Active with the stop reason");
+    await control("POST", "/sessions/config", { reset: true, activeAfterPolls: null });
+    const never = (await create({ friendlyName: "mm-selftest-never" }, "sessions: create (never Active)")).json;
+    await get(never.id, "sessions: never Active poll");
+    ok((await get(never.id, "sessions: never Active poll 2")).json.status === "Pending", "activeAfterPolls null: stays Pending");
+    const set = await control("POST", "/sessions/set", { id: never.id, ready: true });
+    ok(set.session.status === "Active" && set.session.ready === true && set.session.registered === true && typeof set.session.readyDeadlineAt === "string",
+      "set ready: Active, registered and ready now");
+    ok((await control("POST", "/sessions/set", { id: 1 })).error === "not_found", "set: unknown id is 404");
+    ok((await control("POST", "/sessions/config", { host: "dns" })).error === "bad_request", "config: bad host is 400");
+    ok((await control("POST", "/sessions/config", { registerAfterPolls: -1 })).error === "bad_request", "config: a negative registerAfterPolls is 400");
+    await control("POST", "/sessions/config", { reset: true });
+
+    // Faults: 429 with Retry-After and code (listed for the create), 503 (not listed: plain request), lost answer
+    await control("POST", "/fault", { match: "/credits/sessions", method: "POST", status: 429, retryAfter: 2, code: "api_key_rate_limit", message: "This key started too many servers this minute." });
+    const limited = await create({ friendlyName: "mm-selftest-429" }, "sessions: 429 fault", 429);
+    ok(limited.headers.get("retry-after") === "2" && isPlatform(limited.json, 429) && limited.json.code === "api_key_rate_limit" && limited.json.name === "TOO_MANY_REQUESTS",
+      "429 fault: Retry-After 2 and code, platform shape");
+    ok(limited.json.errors.length === 1 && limited.json.errors[0].code === "api_key_rate_limit" && limited.json.errors[0].message === limited.json.message,
+      "429 fault: errors [{ code, message }] as the API's key-limit body");
+    await control("POST", "/fault", { match: "/credits/sessions", method: "POST", status: 429, code: "api_key_concurrency_limit" });
+    const busyKey = await create({ friendlyName: "mm-selftest-429c" }, "sessions: concurrency 429 fault (the API's default Retry-After)", 429);
+    ok(busyKey.headers.get("retry-after") === "30" && busyKey.json.code === "api_key_concurrency_limit", "concurrency 429: Retry-After 30 by default, as the API");
+    await control("POST", "/fault", { match: "/credits/sessions", method: "POST", status: 429, code: "api_key_concurrency_limit", retryAfter: null });
+    const bare = await plain("POST", "/credits/sessions", { gameTypeConfigKey: m.test.gameKey });
+    ok(bare.status === 429 && bare.headers.get("retry-after") === null && bare.json.code === "api_key_concurrency_limit", "retryAfter null: no Retry-After");
+    await control("POST", "/fault", { match: "/credits/sessions", method: "POST", status: 429, error: "rate_limited" });
+    const noCode = await plain("POST", "/credits/sessions", { gameTypeConfigKey: m.test.gameKey });
+    ok(noCode.status === 429 && isPlatform(noCode.json, 429) && !("code" in noCode.json) && noCode.json.errors.length === 0 && noCode.headers.get("retry-after") === null,
+      "platform 429 without code: no code (error is not mapped), errors [], no Retry-After");
+    await control("POST", "/fault", { match: "/credits/sessions", method: "POST", status: 503 });
+    const busy = await plain("POST", "/credits/sessions", { gameTypeConfigKey: m.test.gameKey });
+    ok(busy.status === 503 && isPlatform(busy.json, 503) && !("code" in busy.json) && !("error" in busy.json) && busy.json.errors.length === 0, "503 fault: platform shape, no code, errors []");
+    const before = (await control("GET", "/sessions")).sessions.length;
+    await control("POST", "/fault", { match: "/credits/sessions", method: "POST", drop: true, after: true });
+    let lost = false;
+    try {
+      await fetch(base + "/rest/credits/sessions", { method: "POST", headers: { ...K, "Content-Type": "application/json" },
+        body: JSON.stringify({ gameTypeConfigKey: m.test.gameKey, region: "us-east", friendlyName: "mm-selftest-lost" }) });
+    } catch { lost = true; }
+    ok(lost, "drop+after: the create's answer is lost (network error)");
+    const found = (await call("GET", "/credits/sessions?status=Pending%2CActive", { headers: K, expect: 200, label: "sessions: list after a lost answer" })).json;
+    ok(found.some((s) => s.friendlyName === "mm-selftest-lost"), "drop+after: the session was created, and the list finds it");
+    const all = await control("GET", "/sessions");
+    ok(all.sessions.length === before + 1 && all.sessions.at(-1).request.friendlyName === "mm-selftest-lost" && typeof all.sessions.at(-1).polls === "number",
+      "/__mock/sessions: every session with its create body and poll count");
+    const log = await control("GET", "/requests?path=/credits/sessions");
+    ok(log.requests.some((r) => r.status === "dropped-after") && log.requests.every((r) => r.headers.xApiKey || r.status === 401), "request log: the lost create, the key sent");
   } finally {
     m.server.close();
     base = saved;

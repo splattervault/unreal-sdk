@@ -3,6 +3,24 @@
 All notable changes to the SplatterVault Unreal Engine plugin. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Sessions().DeletePending(SessionId)` (`DELETE /subscriptions/sessions/{sessionId}`, `sessions.deletePending`),
+  answering the new `FSvDeleteSessionResult` (`Message`, `Session`): deletes a session that has not started yet, status
+  Pending or Scheduled, of any type (credit sessions included). `Stop` refuses such a session with 400 "Can only stop
+  active sessions"; after this one the session ends Not Active and SplatterVault releases its server (nothing ran for a
+  Scheduled session, for which `CancelSchedule` is the alternative). Fails with 400 "Can only delete pending or
+  scheduled sessions" once the session is no longer Pending or Scheduled (read it: Active, stop it; Not Active, it
+  already ended, for example an earlier delete whose answer was lost), 403 and 404. An organization key needs Stop own
+  sessions (`org:stop_own_sessions`, its own sessions) or Stop sessions (`org:stop_sessions`). Never sent again by the
+  SDK, like `Stop` (60 s timeout); the operation table now has 60 rows, matching the Node SDK.
+- `FSvServerSizeInfo` gains `ListCreditsPerMinute` and `DiscountPercent` (with `HasListCreditsPerMinute` and
+  `HasDiscountPercent`): for a server an organization pays for, the size's rate before the organization's discount on
+  the game and that discount in percent; unset when no organization pays. `CreditsPerMinute` stays the rate the payer
+  is billed (after the discount).
+
 ## [0.3.0] - 2026-12-18
 
 Parity with the SplatterVault Node SDK 0.8.0 (and the Unity SDK 4.0.0-preview.9): game-server helpers, offline player

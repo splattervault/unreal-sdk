@@ -66,6 +66,8 @@ bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvServerSizeInfo& Out)
 	O.Int64(TEXT("id"), Out.Id);
 	O.String(TEXT("friendlyName"), Out.FriendlyName);
 	O.Double(TEXT("creditsPerMinute"), Out.CreditsPerMinute);
+	O.Double(TEXT("listCreditsPerMinute"), Out.HasListCreditsPerMinute, Out.ListCreditsPerMinute);
+	O.Double(TEXT("discountPercent"), Out.HasDiscountPercent, Out.DiscountPercent);
 	return O.Ok();
 }
 
@@ -119,6 +121,14 @@ bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvStopSessionResult& Out)
 }
 
 bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvCancelScheduleResult& Out)
+{
+	FObjectReader O(R, Node);
+	O.String(TEXT("message"), Out.Message);
+	O.Object(TEXT("session"), Out.Session);
+	return O.Ok();
+}
+
+bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvDeleteSessionResult& Out)
 {
 	FObjectReader O(R, Node);
 	O.String(TEXT("message"), Out.Message);

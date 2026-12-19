@@ -201,7 +201,7 @@ bool FSvServerSessionsGetTest::RunTest(const FString& Parameters)
 		TEXT("\"buildId\":null,\"volumeId\":5,\"creditsDeducted\":true,\"organizationId\":11,\"stopReason\":null,")
 		TEXT("\"stopReasonDetails\":{\"exitCode\":0},\"idleTimeoutMinutes\":15,\"idleSince\":null,\"lastPeerSampleAt\":\"2026-12-15T12:01:00Z\",")
 		TEXT("\"idleMonitorState\":\"active\",\"ready\":true,\"readyAt\":\"2026-12-15T12:00:30Z\",\"readyDeadlineAt\":\"2026-12-15T12:05:00Z\",")
-		TEXT("\"serverSize\":{\"id\":3,\"friendlyName\":\"Medium\",\"creditsPerMinute\":0.0223},\"extra\":[1,2],")
+		TEXT("\"serverSize\":{\"id\":3,\"friendlyName\":\"Medium\",\"creditsPerMinute\":0.0201,\"listCreditsPerMinute\":0.0223,\"discountPercent\":10},\"extra\":[1,2],")
 		TEXT("\"connection\":{\"host\":\"play.example.com\",\"primaryPort\":7777,\"ports\":[{\"id\":\"game\",\"label\":\"Game\",\"port\":7777,")
 		TEXT("\"protocol\":\"udp\",\"url\":\"wss://203.0.113.10:7777\"}],\"password\":\"ABCD\",\"code\":\"ABCD\",\"serverName\":\"sv-1\",")
 		TEXT("\"connectionMode\":\"direct_ip\",\"launchUrl\":null,\"showHost\":true,\"showPassword\":false,\"version\":\"1.2\",\"platform\":\"pc\",")
@@ -232,7 +232,10 @@ bool FSvServerSessionsGetTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("idleMonitorState"), S.IdleMonitorState, FString(TEXT("active")));
 	TestTrue(TEXT("ready"), S.IsReady());
 	TestEqual(TEXT("readyDeadlineAt"), S.ReadyDeadlineAt, FString(TEXT("2026-12-15T12:05:00Z")));
-	TestTrue(TEXT("serverSize"), S.HasServerSize && S.ServerSize.Id == 3 && FMath::IsNearlyEqual(S.ServerSize.CreditsPerMinute, 0.0223));
+	TestTrue(TEXT("serverSize"), S.HasServerSize && S.ServerSize.Id == 3 && FMath::IsNearlyEqual(S.ServerSize.CreditsPerMinute, 0.0201));
+	TestTrue(TEXT("serverSize list rate (an organization pays)"),
+		S.ServerSize.HasListCreditsPerMinute && FMath::IsNearlyEqual(S.ServerSize.ListCreditsPerMinute, 0.0223));
+	TestTrue(TEXT("serverSize discount"), S.ServerSize.HasDiscountPercent && FMath::IsNearlyEqual(S.ServerSize.DiscountPercent, 10.0));
 	TestTrue(TEXT("connection"), S.HasConnection);
 	TestEqual(TEXT("host"), S.Connection.Host, FString(TEXT("play.example.com")));
 	TestTrue(TEXT("primaryPort"), S.Connection.HasPrimaryPort && S.Connection.PrimaryPort == 7777);
@@ -248,6 +251,16 @@ bool FSvServerSessionsGetTest::RunTest(const FString& Parameters)
 	TSvFuture<FSvServerSession> Full = Sv.Sessions().Get(4211);
 	Result(*this, Full);
 	TestEqual(TEXT("not slim: no query"), Rig.Last().Url, FString(GBase) + TEXT("/game-sessions/4211"));
+
+	// A person pays: the size has no list rate and no discount.
+	FRig Personal;
+	Personal.Answer(200, TEXT("{\"id\":4212,\"status\":\"Active\",\"serverSize\":{\"id\":3,\"friendlyName\":\"Medium\",\"creditsPerMinute\":0.0223}}"));
+	TSvFuture<FSvServerSession> PF = Personal.Make().Sessions().Get(4212);
+	const TSvResult<FSvServerSession> PR = Result(*this, PF);
+	TestTrue(TEXT("personal answered"), PR.IsOk() && PR.GetValue().HasServerSize);
+	TestTrue(TEXT("personal rate"), FMath::IsNearlyEqual(PR.GetValue().ServerSize.CreditsPerMinute, 0.0223));
+	TestFalse(TEXT("personal: no list rate"), PR.GetValue().ServerSize.HasListCreditsPerMinute);
+	TestFalse(TEXT("personal: no discount"), PR.GetValue().ServerSize.HasDiscountPercent);
 	return true;
 }
 
@@ -281,6 +294,42 @@ bool FSvServerSessionsStopTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("answered"), R.IsOk());
 	TestTrue(TEXT("session stopped"), R.GetValue().Session.IsStopped() && R.GetValue().Session.StopReason == TEXT("USER_STOP"));
 	TestTrue(TEXT("hours and cost"), FMath::IsNearlyEqual(R.GetValue().TotalHours, 0.5) && FMath::IsNearlyEqual(R.GetValue().TotalCost, 0.67));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvServerSessionsDeletePendingTest, "SplatterVault.Server.Unit.Sessions.DeletePending", SV_SERVER_TEST_FLAGS)
+bool FSvServerSessionsDeletePendingTest::RunTest(const FString& Parameters)
+{
+	FRig Rig;
+	Rig.Answer(200, TEXT("{\"message\":\"Session deleted and droplet destroyed\",\"session\":{\"id\":4211,\"status\":\"Not Active\"}}"));
+	FSplatterVaultServerClient& Sv = Rig.Make();
+
+	// A DELETE with no body, on the /subscriptions path whatever the session's type.
+	TSvFuture<FSvDeleteSessionResult> F = Sv.Sessions().DeletePending(4211);
+	const TSvResult<FSvDeleteSessionResult> R = Result(*this, F);
+	ExpectRequest(*this, Rig.Last(), TEXT("DELETE"), TEXT("/subscriptions/sessions/4211"), FString());
+	TestEqual(TEXT("slow timeout, like Stop"), Rig.Last().TimeoutSeconds, 60.0);
+	TestTrue(TEXT("answered"), R.IsOk());
+	TestEqual(TEXT("message"), R.GetValue().Message, FString(TEXT("Session deleted and droplet destroyed")));
+	TestEqual(TEXT("session"), R.GetValue().Session.Id, (int64)4211);
+	TestTrue(TEXT("session ended"), R.GetValue().Session.IsStopped());
+
+	// A session already Active: the platform's 400, sent once.
+	FRig Active;
+	Active.Answer(400, TEXT("{\"name\":\"BAD_REQUEST\",\"message\":\"Can only delete pending or scheduled sessions\",\"status\":400}"));
+	TSvFuture<FSvDeleteSessionResult> AF = Active.Make().Sessions().DeletePending(4211);
+	const TSvResult<FSvDeleteSessionResult> AR = Result(*this, AF);
+	TestTrue(TEXT("400 refused"), AR.IsError() && AR.GetError().Status == 400 && AR.GetError().ErrorName == TEXT("BAD_REQUEST"));
+	TestEqual(TEXT("400 operation"), AR.GetError().OperationId, FString(TEXT("sessions.deletePending")));
+	TestEqual(TEXT("400 sent once"), Active.Sent(), 1);
+
+	// Never sent again (like Stop): a 500 leaves its outcome unknown after one send.
+	FRig Broken;
+	Broken.Answer(500, TEXT("{\"name\":\"INTERNAL_SERVER_ERROR\",\"message\":\"Oops.\"}"));
+	TSvFuture<FSvDeleteSessionResult> BF = Broken.Make().Sessions().DeletePending(4211);
+	const TSvResult<FSvDeleteSessionResult> BR = Result(*this, BF);
+	TestTrue(TEXT("500 outcome unknown"), BR.IsError() && BR.GetError().OutcomeUnknown);
+	TestEqual(TEXT("500 sent once"), Broken.Sent(), 1);
 	return true;
 }
 

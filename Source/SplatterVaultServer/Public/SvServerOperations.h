@@ -39,7 +39,7 @@ struct FSvOperationSpec
 	bool bKeyOptional;
 };
 
-/** Every operation of the Studio API this SDK calls (59), in the Node SDK's order. */
+/** Every operation of the Studio API this SDK calls (60), in the Node SDK's order. */
 SPLATTERVAULTSERVER_API TConstArrayView<FSvOperationSpec> SvServerOperations();
 
 /** The operation with this id, or null. */

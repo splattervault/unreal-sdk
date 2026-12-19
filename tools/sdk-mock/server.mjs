@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-// SplatterVault studio API mock: the player-facing operations (Player sign-in, Player data, Store) and the public
-// region areas (GET /regions/areas) of the studio API description (studio-api.json), mounted under /rest, plus test
-// controls under /__mock.
+// SplatterVault studio API mock: the player-facing operations (Player sign-in, Player data, Store), the region routes
+// (GET /regions/areas, GET /regions/ready-times, POST /regions/player-areas) and the game-server session routes a
+// matchmaker uses (create, list, get, stop, delete while pending) of the studio API description (studio-api.json),
+// mounted under /rest, plus test controls under /__mock.
 // Dependency-free (Node 18+, ESM).
 //
 //   node server.mjs --port 8787 --host 127.0.0.1 [--token-ttl 300] [--token-leeway 30] [--refresh-ttl 2592000]
-//                   [--activation-interval 5] [--activation-ttl 600] [--rate-limits] [--quiet]
+//                   [--activation-interval 5] [--activation-ttl 600] [--rate-limits] [--quiet] [--exit-on-stdin-close]
 //
 // Behaviour mirrors the real API where the API reference leaves it open; see README.md for the list of operations,
 // the fixed (fake) test credentials, the controls and the known differences.
 import http from "node:http";
 import crypto from "node:crypto";
-import { pathToFileURL } from "node:url";
+import fs from "node:fs";
+import { isIP } from "node:net";
+import { fileURLToPath } from "node:url";
 
-export const MOCK_VERSION = "0.3.0";
+export const MOCK_VERSION = "0.4.0";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fixed test fixtures
@@ -85,6 +88,33 @@ const REGION_AREAS = [
 const TEST_GAME_AREA_REGIONS = { "us-east": ["VMIA"] };
 // The test game's Latin America area (Vultr cities, sessions only): listed for the game alone, never for pools.
 const TEST_GAME_LATAM_AREA = { id: "latam", label: "Latin America", regions: ["VSAO", "VMEX", "VSCL"] };
+// Game-server sessions: how a session moves on as GET /game-sessions/{id} polls it (POST /__mock/sessions/config
+// changes these for sessions created from then on; POST /__mock/sessions/set for one session). activeAfterPolls: the
+// poll that finds it Active (its server is up and has an address); registerAfterPolls: the poll that finds its server
+// registered (the API then sets readyDeadlineAt = now + 300 s; never before Active, so with the defaults a session is
+// Active with readyDeadlineAt null for one poll, as a real cold server is while it boots its game); readyAfterPolls:
+// the poll that finds it ready (its game said so; ready implies registered); null never. host: "ip" (connection.host
+// is the IP, as the API without session DNS) or "hostname" (a mock host name, as the API with session DNS on).
+// browserUrl: connection.url (wss://) once ready. readyField: false leaves ready, readyAt and readyDeadlineAt out (an
+// API from before they existed). endAfterPolls: the poll that finds it ended (Not Active) with stopReason (default
+// PROCESS_EXIT).
+const SESSION_DEFAULTS = Object.freeze({ activeAfterPolls: 1, registerAfterPolls: 2, readyAfterPolls: 2, host: "ip", browserUrl: false,
+  readyField: true, endAfterPolls: null, stopReason: null });
+// The API's game-session statuses (GameSessionStatus, a Postgres enum: any other value in a list filter is a 500).
+const SESSION_STATUSES = ["Pending", "Active", "Not Active", "Scheduled"];
+// The API's create refusals (SessionManagementService.createSessionUnguarded, sessionGame.ts, playerIps.ts,
+// nearestRegion.ts, idleTimeout.ts), in the order it checks them.
+const NO_GAME_MESSAGE = "Game type is required. Provide gameTypeConfigKey or gameType.";
+const UNKNOWN_GAME_MESSAGE = "Unknown game. Send the game's gameTypeConfigKey, or the exact gameType of an active game.";
+const IDLE_TIMEOUT_INVALID_MESSAGE = "idleTimeoutMinutes must be a whole number of minutes between 5 and 1440, or omitted";
+const AREA_IDS = ["us-east", "us-central", "us-west", "europe", "southeast-asia", "south-asia", "oceania", "latam"];
+const unknownRegionMessage = (v) =>
+  `Unknown region ${JSON.stringify(String(v ?? "").slice(0, 32))}: use a region code such as NYC3, AUTO, or an area: ${AREA_IDS.join(", ")}`;
+const MOCK_GAME_TYPE = "SvMockGame";
+const SESSION_PORT = 8100;
+// Documentation addresses (RFC 5737) and a reserved test domain (RFC 2606): never a real server.
+const sessionIp = (id) => `203.0.113.${10 + (id % 240)}`;
+const sessionHostName = (id) => `s${id}.sessions.sv-mock.test`;
 const SEED_GAME_DATA = [
   ["motd", "Welcome to the SplatterVault mock!"],
   ["config", { maxPlayers: 8, mode: "ffa" }],
@@ -190,6 +220,31 @@ class ApiError extends Error {
 }
 const fail = (code, message, details, headers, extra) => { throw new ApiError(code, message, details, headers, extra); };
 
+// The platform's refusal (PlatformError, Ts.ED's shape): the region and game-server session routes answer
+// { name, message, status, errors } (errors [] unless there are details), never { error, message }. The few refusals
+// that have a stable code (an organization key's own limits, auth/orgApiKeyLimits.ts) add `code` at the top level and
+// list it in errors: [{ code, message }].
+const PLATFORM_NAMES = { 400: "BAD_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND", 408: "REQUEST_TIMEOUT",
+  409: "CONFLICT", 429: "TOO_MANY_REQUESTS", 500: "INTERNAL_SERVER_ERROR", 502: "BAD_GATEWAY", 503: "SERVICE_UNAVAILABLE",
+  504: "GATEWAY_TIMEOUT" };
+// 401: RequireAuthMiddleware / getAuthenticatedUser on every keyed platform route.
+const PLATFORM_MESSAGES = { 401: "Authentication required", 404: "Not found.", 429: "Too many requests. Try again later.",
+  500: "Something went wrong on our side. Please try again.", 503: "The service is unavailable right now. Try again shortly." };
+const platformErr = (status, message, code, headers) => {
+  const text = message ?? PLATFORM_MESSAGES[status] ?? "Injected fault.";
+  return { status, headers: headers ?? {},
+    body: { name: PLATFORM_NAMES[status] ?? "ERROR", message: text, status, ...(code ? { code } : {}), errors: code ? [{ code, message: text }] : [] } };
+};
+// A route the platform does not have (or the mock does not serve) under a platform path: Ts.ED's ResourceNotFound.
+const platformRouteMissing = (url) => platformErr(404, `Resource "${url}" not found`);
+// A 500 from an internal error in production (CapturingErrorFilter): the generic sentence with the request's id.
+const platformInternal = () => ({ status: 500, headers: {},
+  body: { name: "InternalServerError", message: `Something went wrong on our side. Please try again. (ref: ${crypto.randomUUID().replace(/-/g, "")})`,
+    status: 500, errors: [] } });
+// Paths whose refusals (and injected faults) take the platform shape.
+const isSessionPath = (path) => /^\/rest\/(?:credits\/sessions|game-sessions|subscriptions\/sessions)(?:\/|$)/i.test(path);
+const isPlatformPath = (path) => isSessionPath(path) || /^\/rest\/regions(?:\/|$)/i.test(path);
+
 // ---------------------------------------------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------------------------------------------
@@ -281,7 +336,7 @@ export function createMock(options = {}) {
       cfg: { playerSignIn: true, signUp: true, store: true, playerData: true, playerPurchases: true, playerConsume: true,
         providers: { email: true, emailCode: true, emailPassword: true, device: true, meta: true, steam: true, xsolla: true,
           playfab: true, supabase: true, splattervault: true }, emailAvailable: true, gameActive: true,
-        activationInterval: opt.activationInterval, activationTtl: opt.activationTtl },
+        activationInterval: opt.activationInterval, activationTtl: opt.activationTtl, sessions: { ...SESSION_DEFAULTS } },
       players: new Map(), identities: new Map(), emails: new Map(), devices: new Map(),
       codes: new Map(), sentEmails: [], refresh: new Map(), families: new Map(),
       issuedJtis: new Set(), expiredJtis: new Set(), usedNonces: new Set(),
@@ -291,6 +346,8 @@ export function createMock(options = {}) {
       // Sign in with SplatterVault: activations by device code, authorization codes, and the website accounts that
       // connected the game (accountId -> { subject, playerId, revoked }: the API's grant and pairwise subject).
       activations: new Map(), authCodes: new Map(), svAccounts: new Map(),
+      // Game-server sessions by id (ids from 9001), and how new ones move on (SESSION_DEFAULTS).
+      sessions: new Map(), sessionSeq: 9000,
       faults: [], faultSeq: 0, requests: [], requestSeq: 0, rate: new Map()
     };
     for (const [k, v] of SEED_GAME_DATA) s.gameData.set(k, { value: v, version: ++s.gameCounter, updatedAt: iso(now()) });
@@ -1282,6 +1339,9 @@ export function createMock(options = {}) {
       body: { data: storeOut(state.gameData, keys, false) } };
   });
 
+  // The keyed platform routes check only that a credential is present (any X-API-Key or Authorization header).
+  const noKey = (ctx) => ctx.headers["x-api-key"] === undefined && ctx.headers["authorization"] === undefined;
+
   // ---- Regions (public) ------------------------------------------------------------------------------------------
   // GET /regions/areas: the areas a session's region (for=pools: a pool's) may name. The test game, named by gameKey
   // (its key or id), adds its Vultr city VMIA to us-east, but only when the request carries an X-API-Key (games are
@@ -1297,7 +1357,7 @@ export function createMock(options = {}) {
       }
     }
     const use = (ctx.query.get("for") ?? "").trim().toLowerCase() || "sessions";
-    if (use !== "sessions" && use !== "pools") return { status: 400, body: { name: "BAD_REQUEST", message: 'for must be "sessions" or "pools"', status: 400 } };
+    if (use !== "sessions" && use !== "pools") return platformErr(400, 'for must be "sessions" or "pools"');
     const g = (ctx.query.get("gameKey") ?? "").trim();
     const ownGame = use === "sessions" && ctx.headers["x-api-key"] !== undefined && state.cfg.gameActive &&
       (g === TEST.gameKey || g === String(TEST.gameId));
@@ -1311,16 +1371,13 @@ export function createMock(options = {}) {
   // city VMIA and the Latin America cities) do not, and a non-DigitalOcean one carries its estimate (VMIA 150 s, as the
   // API's provider default; VSAO and VSCL 210 s, VMEX 180 s). Refusals are the platform's shape.
   route("GET", "/rest/regions/ready-times", (ctx) => {
-    const err = (status, name, message) => ({ status, body: { name, message, status } });
-    if (ctx.headers["x-api-key"] === undefined && ctx.headers["authorization"] === undefined) {
-      return err(401, "UNAUTHORIZED", "Sign in or send an API key.");
-    }
+    if (noKey(ctx)) return platformErr(401);
     const id = (ctx.query.get("gameTypeConfigId") ?? "").trim();
     const key = (ctx.query.get("gameKey") ?? "").trim();
-    if (id === "" && key === "") return err(400, "BAD_REQUEST", "Name the game: gameTypeConfigId or gameKey.");
-    if (id !== "" && !/^[1-9]\d*$/.test(id)) return err(400, "BAD_REQUEST", "gameTypeConfigId must be a positive integer.");
+    if (id === "" && key === "") return platformErr(400, "Name the game: gameTypeConfigId or gameKey.");
+    if (id !== "" && !/^[1-9]\d*$/.test(id)) return platformErr(400, "gameTypeConfigId must be a positive integer.");
     const mine = state.cfg.gameActive && (id !== "" ? id === String(TEST.gameId) : key === TEST.gameKey || key === String(TEST.gameId));
-    if (!mine) return err(404, "NOT_FOUND", "Game not found.");
+    if (!mine) return platformErr(404, "Game not found.");
     const none = { area: null, enoughData: false, medianSeconds: null, warmMedianSeconds: null, coldMedianSeconds: null, serverWaitingNow: false };
     const estimated = (region, area, estimatedSeconds) => ({ region, ...none, area, estimatedSeconds, estimated: true });
     return { status: 200, headers: { "Cache-Control": "private, no-store" }, body: {
@@ -1346,10 +1403,8 @@ export function createMock(options = {}) {
   // letter case, spaces or underscores for the dashes; answered canonical), and one listed twice is a 400. Refusals
   // are the platform's shape.
   route("POST", "/rest/regions/player-areas", (ctx) => {
-    const bad = (message) => ({ status: 400, body: { name: "BAD_REQUEST", message, status: 400 } });
-    if (ctx.headers["x-api-key"] === undefined && ctx.headers["authorization"] === undefined) {
-      return { status: 401, body: { name: "UNAUTHORIZED", message: "Sign in or send an API key.", status: 401 } };
-    }
+    const bad = (message) => platformErr(400, message);
+    if (noKey(ctx)) return platformErr(401);
     const b = ctx.body;
     if (!b || typeof b !== "object" || !Array.isArray(b.playerIps) || b.playerIps.length < 1 || b.playerIps.length > 100 ||
       !b.playerIps.every((x) => typeof x === "string")) return bad("playerIps must be 1 to 100 address strings");
@@ -1378,6 +1433,237 @@ export function createMock(options = {}) {
       return { ip, located: true, area, region: firstRegion(area), countryCode: spot.countryCode };
     });
     return { status: 200, body: { players } };
+  });
+
+  // ---- Game-server sessions (keyed) --------------------------------------------------------------------------------
+  // The routes a matchmaker (such as the Unity Matchmaker module) drives: create a credit session, list them, poll one,
+  // stop it once Active, delete it while still Pending. Any X-API-Key or Authorization header counts as the test
+  // organization's key (77); none is 401 "Authentication required". Sessions move on as GET /game-sessions/{id} polls
+  // them (SESSION_DEFAULTS). Refusals are the platform's shape; the create's region, playerIps, game, idle-timeout and
+  // the routes' not-found / state texts are the API's, the create's other field checks are the mock's own (README).
+  const SESSION_AREAS = [...REGION_AREAS, TEST_GAME_LATAM_AREA];
+  const SESSION_REGIONS = new Set([...SESSION_AREAS.flatMap((a) => a.regions), ...Object.values(TEST_GAME_AREA_REGIONS).flat()]);
+
+  /**
+   * The region a create asks for, as the API's parseRequestedRegion reads it: left out, null or "" is NYC3; a region
+   * code in any case (surrounding spaces ignored), AUTO in any case, or an area id (any case, spaces or underscores for
+   * the dashes: its first region). Null: not one (anything else, a whitespace-only string or a non-string included).
+   */
+  function sessionRegion(raw, playerIps) {
+    if (raw === undefined || raw === null || raw === "") return { region: "NYC3", requestedArea: null };
+    if (typeof raw !== "string") return null;
+    const v = raw.trim();
+    // AUTO: the mock places 198.51.100.x in Europe (FRA1) and everything else in NYC3 (no GeoIP).
+    if (v.toUpperCase() === "AUTO") return { region: playerIps.some((ip) => ip.startsWith("198.51.100.")) ? "FRA1" : "NYC3", requestedArea: null };
+    if (v && SESSION_REGIONS.has(v.toUpperCase())) return { region: v.toUpperCase(), requestedArea: null };
+    const areaId = v.toLowerCase().replace(/[\s_]+/g, "-");
+    const area = SESSION_AREAS.find((a) => a.id === areaId);
+    return area ? { region: area.regions[0], requestedArea: area.id } : null;
+  }
+
+  /** The API's parsePlayerIps: absent is []; else at most 32 strings, each an IPv4 or IPv6 address (trimmed). */
+  function sessionPlayerIps(value) {
+    if (value === undefined || value === null) return { ips: [] };
+    if (!Array.isArray(value)) return { refusal: platformErr(400, "playerIps must be an array of IP address strings") };
+    if (value.length > 32) return { refusal: platformErr(400, "playerIps accepts at most 32 addresses") };
+    const ips = [];
+    for (const [i, entry] of value.entries()) {
+      const ip = typeof entry === "string" ? entry.trim() : "";
+      if (!ip || isIP(ip) === 0) return { refusal: platformErr(400, `playerIps[${i}] is not an IPv4 or IPv6 address`) };
+      ips.push(ip);
+    }
+    return { ips };
+  }
+
+  /** A path id as the mock reads it: digits only (else Ts.ED's cast-error text, platform shape), else the number. */
+  function sessionIdParam(raw, name) {
+    let text;
+    try { text = decodeURIComponent(raw); } catch { text = raw; }
+    if (!/^\d{1,15}$/.test(text)) {
+      return { refusal: platformErr(400, `Bad request on parameter "request.path.${name}". Cast error. Expression value is not a number.`) };
+    }
+    return { id: Number(text) };
+  }
+
+  function activateSession(s) {
+    s.status = "Active";
+    s.slaveIp = sessionIp(s.id);
+    s.slavePort = SESSION_PORT;
+    s.serverStart = now();
+  }
+  /** The server registered (the API's register:game-session, or a pool server's claim): the ready deadline starts. */
+  function registerSession(s) {
+    if (s.status === "Pending") activateSession(s);
+    if (s.registeredAt !== null) return;
+    s.registeredAt = now();
+    s.readyDeadlineAt = s.registeredAt + 300 * 1000;
+  }
+  function markSessionReady(s) {
+    registerSession(s);
+    s.ready = true;
+    s.readyAt = now();
+  }
+  function endSession(s, reason, details) {
+    s.status = "Not Active";
+    s.stopReason = reason;
+    s.stopReasonDetails = details ?? null;
+    s.serverStoppedAt = now();
+  }
+  /** One poll: the session moves on as its settings say (an ended session never moves). */
+  function advanceSession(s) {
+    if (s.status === "Not Active") return;
+    s.polls++;
+    const c = s.cfg;
+    if (s.status === "Pending" && c.activeAfterPolls !== null && s.polls >= c.activeAfterPolls) activateSession(s);
+    if (s.status === "Active" && s.registeredAt === null && c.registerAfterPolls !== null && s.polls >= c.registerAfterPolls) registerSession(s);
+    if (s.status === "Active" && !s.ready && c.readyAfterPolls !== null && s.polls >= c.readyAfterPolls) markSessionReady(s);
+    if (c.endAfterPolls !== null && s.polls >= c.endAfterPolls) endSession(s, c.stopReason ?? "PROCESS_EXIT");
+  }
+
+  /**
+   * The API's buildSessionConnectionInfo for the test game (one "game" port, UDP, the room port; no build, no client
+   * instructions: direct_ip): null until the server has an address. password and code are the session's code;
+   * serverName is the session's server name, else its friendly name.
+   */
+  function connectionOut(s) {
+    if (s.slaveIp === null) return null;
+    const live = s.status === "Active";
+    const url = s.cfg.browserUrl && s.ready && live ? `wss://${s.slaveIp}:${SESSION_PORT}` : null;
+    const c = {
+      host: s.cfg.host === "hostname" ? sessionHostName(s.id) : s.slaveIp, primaryPort: SESSION_PORT,
+      ports: [{ id: "game", label: "Game", port: SESSION_PORT, protocol: "udp", ...(url ? { url } : {}) }],
+      password: s.code, version: null, platform: null, connectionMode: "direct_ip", launchUrl: null, showHost: true, showPassword: true,
+      code: s.code, serverName: s.friendlyName ?? null, instructions: null
+    };
+    if (url) { c.url = url; c.tlsExpiresAt = iso(s.readyAt + 90 * 24 * 3600 * 1000); }
+    return c;
+  }
+  /**
+   * A session as the API answers it. `connection`: the GET and the list carry it; the create, stop and delete answers
+   * (sanitizeSessionForClient alone) have no connection key at all.
+   */
+  function sessionOut(s, { connection = false } = {}) {
+    const out = {
+      id: s.id, status: s.status, code: s.code, serverName: null, friendlyName: s.friendlyName, gameType: MOCK_GAME_TYPE,
+      gameTypeConfigId: TEST.gameId, region: s.region, requestedArea: s.requestedArea, mode: null,
+      scheduledStartTime: null, scheduledEndTime: null,
+      serverStart: s.serverStart === null ? null : iso(s.serverStart),
+      serverStoppedAt: s.serverStoppedAt === null ? null : iso(s.serverStoppedAt),
+      slaveIp: s.slaveIp, slavePort: s.slavePort, createdById: 0, serverType: "Credit", serverSizeId: s.serverSizeId,
+      buildId: null, volumeId: null, creditsDeducted: false, organizationId: TEST.orgId,
+      stopReason: s.stopReason, stopReasonDetails: clone(s.stopReasonDetails)
+    };
+    if (s.cfg.readyField) {
+      out.readyAt = s.readyAt === null ? null : iso(s.readyAt);
+      out.readyDeadlineAt = s.readyDeadlineAt === null ? null : iso(s.readyDeadlineAt);
+      out.ready = s.ready;
+    }
+    if (connection) out.connection = connectionOut(s);
+    return out;
+  }
+  /** A row of GET /credits/sessions: the session plus the list's own fields (CreditsController.getCreditSessions). */
+  function sessionListRow(s) {
+    const { connection, ...row } = sessionOut(s, { connection: true });
+    return {
+      ...row,
+      // The test game declares no player-configurable launch argument, so nothing of environmentVariables is shown.
+      configuredArgs: {},
+      // An organization's session: the rate it is billed after its discount (0 % here), with its list rate.
+      serverSize: s.serverSizeId === null ? null
+        : { id: s.serverSizeId, friendlyName: `Mock size ${s.serverSizeId}`, creditsPerMinute: 0.0223, listCreditsPerMinute: 0.0223, discountPercent: 0 },
+      // An organization key's session (createdById 0): no user behind it.
+      createdBy: null,
+      connection
+    };
+  }
+
+  route("POST", "/rest/credits/sessions", (ctx) => {
+    if (noKey(ctx)) return platformErr(401);
+    // The API reads every field of an unvalidated body: a missing body is an empty one.
+    const b = ctx.body ?? {};
+    // 1. region (before anything is looked up), 2. playerIps, 3. the game: the API's order and texts.
+    const regionSent = b.region !== undefined && b.region !== null && b.region !== "";
+    if (regionSent && !sessionRegion(b.region, [])) return platformErr(400, unknownRegionMessage(b.region));
+    const playerIps = sessionPlayerIps(b.playerIps);
+    if (playerIps.refusal) return playerIps.refusal;
+    // A truthy gameTypeConfigKey is the game's key (only a string is looked up, exactly as sent); otherwise gameType, the
+    // exact name of an active game (legacy callers: SDK 1.x / 2.x).
+    if (!b.gameTypeConfigKey && !b.gameType) return platformErr(400, NO_GAME_MESSAGE);
+    if (b.gameTypeConfigKey) {
+      if (typeof b.gameTypeConfigKey !== "string") return platformErr(400, UNKNOWN_GAME_MESSAGE);
+      if (b.gameTypeConfigKey !== TEST.gameKey || !state.cfg.gameActive) return platformErr(400, `Game type configuration not found for key: ${b.gameTypeConfigKey}`);
+    } else if (typeof b.gameType !== "string" || b.gameType !== MOCK_GAME_TYPE || !state.cfg.gameActive) {
+      return platformErr(400, UNKNOWN_GAME_MESSAGE);
+    }
+    // The mock's own type checks (the API validates these fields differently, or not at all: README).
+    if (b.friendlyName !== undefined && b.friendlyName !== null && typeof b.friendlyName !== "string") return platformErr(400, "friendlyName must be a string.");
+    if (b.channel !== undefined && b.channel !== null && typeof b.channel !== "string") return platformErr(400, "channel must be a string.");
+    if (b.serverSizeId !== undefined && b.serverSizeId !== null && !isSafeInt(b.serverSizeId)) return platformErr(400, "serverSizeId must be a whole number.");
+    if (b.environmentVariables !== undefined && b.environmentVariables !== null && !isObj(b.environmentVariables)) {
+      return platformErr(400, "environmentVariables must be an object keyed by launch-argument flag.");
+    }
+    // The API's idle-timeout check (resolveSessionFlags, after the game).
+    if (b.idleTimeoutMinutes !== undefined && b.idleTimeoutMinutes !== null &&
+      !(Number.isInteger(b.idleTimeoutMinutes) && b.idleTimeoutMinutes >= 5 && b.idleTimeoutMinutes <= 1440)) {
+      return platformErr(400, IDLE_TIMEOUT_INVALID_MESSAGE);
+    }
+    const where = sessionRegion(b.region, playerIps.ips);
+    const id = ++state.sessionSeq;
+    const s = {
+      id, status: "Pending", code: "MK" + id, friendlyName: b.friendlyName ?? null, region: where.region, requestedArea: where.requestedArea,
+      serverSizeId: b.serverSizeId ?? null, slaveIp: null, slavePort: null, serverStart: null, serverStoppedAt: null,
+      stopReason: null, stopReasonDetails: null, registeredAt: null, ready: false, readyAt: null, readyDeadlineAt: null,
+      polls: 0, cfg: { ...state.cfg.sessions }, createdAt: now(), request: clone(b)
+    };
+    state.sessions.set(id, s);
+    return { status: 201, body: sessionOut(s) };
+  });
+
+  route("GET", "/rest/credits/sessions", (ctx) => {
+    if (noKey(ctx)) return platformErr(401);
+    // As the API: a non-empty status is split on commas (each trimmed, empty ones kept); a value that is not a session
+    // status reaches Postgres's enum and fails there (a 500 with the generic sentence).
+    const raw = ctx.query.get("status");
+    const want = raw ? raw.split(",").map((x) => x.trim()) : null;
+    if (want && want.some((x) => !SESSION_STATUSES.includes(x))) return platformInternal();
+    const rows = [...state.sessions.values()].filter((s) => !want || want.includes(s.status)).sort((a, b) => b.id - a.id);
+    return { status: 200, body: rows.map(sessionListRow) };
+  });
+
+  route("GET", "/rest/game-sessions/{id}", (ctx) => {
+    if (noKey(ctx)) return platformErr(401);
+    if (ctx.params.id.toLowerCase() === "my-sessions") return platformRouteMissing(ctx.url); // a route this mock does not serve
+    const p = sessionIdParam(ctx.params.id, "id");
+    if (p.refusal) return p.refusal;
+    const s = state.sessions.get(p.id);
+    if (!s) return platformErr(404, "Game session not found");
+    advanceSession(s);
+    return { status: 200, body: sessionOut(s, { connection: true }) };
+  });
+
+  route("POST", "/rest/credits/sessions/{sessionId}/stop", (ctx) => {
+    if (noKey(ctx)) return platformErr(401);
+    const p = sessionIdParam(ctx.params.sessionId, "sessionId");
+    if (p.refusal) return p.refusal;
+    const s = state.sessions.get(p.id);
+    if (!s) return platformErr(404, "Game session not found");
+    if (s.status !== "Active") return platformErr(400, "Can only stop active sessions");
+    endSession(s, "USER_REQUESTED", { message: "Session stopped by user" });
+    const totalHours = Math.round(((s.serverStoppedAt - s.serverStart) / 3600000) * 10000) / 10000;
+    return { status: 200, body: { session: sessionOut(s), totalHours, totalCost: 0 } };
+  });
+
+  route("DELETE", "/rest/subscriptions/sessions/{sessionId}", (ctx) => {
+    if (noKey(ctx)) return platformErr(401);
+    const p = sessionIdParam(ctx.params.sessionId, "sessionId");
+    if (p.refusal) return p.refusal;
+    const s = state.sessions.get(p.id);
+    if (!s) return platformErr(404, "Game session not found");
+    if (s.status !== "Pending" && s.status !== "Scheduled") return platformErr(400, "Can only delete pending or scheduled sessions");
+    // The API ends the row (Not Active) and destroys its server; the session's stopReason stays unset.
+    s.status = "Not Active";
+    s.serverStoppedAt = now();
+    return { status: 200, body: { message: "Session deleted and droplet destroyed", session: sessionOut(s) } };
   });
 
   // ---- Store -----------------------------------------------------------------------------------------------------
@@ -1544,7 +1830,8 @@ export function createMock(options = {}) {
   control("GET", "/__mock/health", () => ({ ok: true, version: MOCK_VERSION, baseUrl: "/rest", gameId: TEST.gameId, gameKey: TEST.gameKey,
     tokenTtl: opt.tokenTtl, tokenLeeway: opt.tokenLeeway, refreshTtl: opt.refreshTtl, rateLimits: opt.rateLimits,
     activationInterval: state.cfg.activationInterval, activationTtl: state.cfg.activationTtl,
-    players: state.players.size, faults: state.faults.length, uptimeSeconds: Math.round(process.uptime()) }));
+    players: state.players.size, sessions: state.sessions.size, sessionDefaults: { ...state.cfg.sessions },
+    faults: state.faults.length, uptimeSeconds: Math.round(process.uptime()) }));
   control("POST", "/__mock/reset", () => {
     // Sequence numbers stay monotonic across resets, so a client polling /__mock/requests?since=N never re-reads.
     const { requestSeq, faultSeq } = state;
@@ -1565,8 +1852,10 @@ export function createMock(options = {}) {
     const f = {
       id: ++state.faultSeq, match: typeof b.match === "string" ? b.match : "", method: typeof b.method === "string" ? b.method.toUpperCase() : null,
       times: isSafeInt(b.times) && b.times > 0 ? b.times : 1, status: isSafeInt(b.status) ? b.status : null,
-      error: typeof b.error === "string" ? b.error : null, message: typeof b.message === "string" ? b.message : null,
-      retryAfter: b.retryAfter !== undefined ? String(b.retryAfter) : null, drop: b.drop === true,
+      error: typeof b.error === "string" ? b.error : null, code: typeof b.code === "string" ? b.code : null,
+      message: typeof b.message === "string" ? b.message : null,
+      // undefined: the code's default Retry-After; null: none; anything else: sent as given.
+      retryAfter: b.retryAfter === undefined ? undefined : b.retryAfter === null ? null : String(b.retryAfter), drop: b.drop === true,
       after: b.after === true, delayMs: isSafeInt(b.delayMs) ? b.delayMs : 0,
       tokenExpired: b.tokenExpired === true || b.expiredToken === true, raw: typeof b.raw === "string" ? b.raw : null,
       contentType: typeof b.contentType === "string" ? b.contentType : null
@@ -1603,6 +1892,72 @@ export function createMock(options = {}) {
     }
     if (isObj(b.providers)) for (const [k, v] of Object.entries(b.providers)) if (k in state.cfg.providers && typeof v === "boolean") state.cfg.providers[k] = v;
     return { ok: true, config: state.cfg };
+  });
+  // Game-server sessions: list them (with each one's settings, poll count and the create body as sent), change how
+  // new ones move on, or move one on now.
+  const SESSION_SETTING_KEYS = Object.keys(SESSION_DEFAULTS);
+  function sessionSettings(b) {
+    const out = {};
+    for (const k of ["activeAfterPolls", "registerAfterPolls", "readyAfterPolls", "endAfterPolls"]) {
+      if (b[k] === undefined) continue;
+      if (b[k] !== null && !(isSafeInt(b[k]) && b[k] >= 0)) fail("bad_request", `${k} must be a whole number of polls (0 or more), or null for never.`);
+      out[k] = b[k];
+    }
+    if (b.host !== undefined) {
+      if (b.host !== "ip" && b.host !== "hostname") fail("bad_request", 'host must be "ip" or "hostname".');
+      out.host = b.host;
+    }
+    for (const k of ["browserUrl", "readyField"]) {
+      if (b[k] === undefined) continue;
+      if (typeof b[k] !== "boolean") fail("bad_request", `${k} must be true or false.`);
+      out[k] = b[k];
+    }
+    if (b.stopReason !== undefined) {
+      if (b.stopReason !== null && typeof b.stopReason !== "string") fail("bad_request", "stopReason must be a string or null.");
+      out.stopReason = b.stopReason;
+    }
+    return out;
+  }
+  const sessionControlOut = (s) => ({ ...sessionOut(s, { connection: true }), polls: s.polls, registered: s.registeredAt !== null,
+    settings: { ...s.cfg }, request: clone(s.request) });
+  control("GET", "/__mock/sessions", () => ({ sessions: [...state.sessions.values()].sort((a, b) => a.id - b.id).map(sessionControlOut),
+    defaults: { ...state.cfg.sessions } }));
+  control("POST", "/__mock/sessions/config", (b) => {
+    if (!isObj(b)) fail("bad_request", "Send a JSON object.");
+    if (b.reset === true) state.cfg.sessions = { ...SESSION_DEFAULTS };
+    Object.assign(state.cfg.sessions, sessionSettings(b));
+    return { ok: true, defaults: { ...state.cfg.sessions } };
+  });
+  control("POST", "/__mock/sessions/set", (b) => {
+    if (!isObj(b)) fail("bad_request", "Send a JSON object.");
+    const s = state.sessions.get(Number(b.id));
+    if (!s) fail("not_found", "No such session (id).");
+    const settings = sessionSettings(b);
+    if (b.status !== undefined && !["Active", "Not Active"].includes(b.status)) fail("bad_request", 'status must be "Active" or "Not Active".');
+    if (b.ready !== undefined && b.ready !== true) fail("bad_request", "ready can only be set to true.");
+    if (b.polls !== undefined && !(isSafeInt(b.polls) && b.polls >= 0)) fail("bad_request", "polls must be a whole number (0 or more).");
+    if (b.registered !== undefined && b.registered !== true) fail("bad_request", "registered can only be set to true.");
+    if (b.deadlinePassed !== undefined && b.deadlinePassed !== true) fail("bad_request", "deadlinePassed can only be set to true.");
+    const deadline = b.readyDeadlineAt === undefined || b.readyDeadlineAt === null ? b.readyDeadlineAt : Date.parse(b.readyDeadlineAt);
+    if (typeof b.readyDeadlineAt !== "string" && b.readyDeadlineAt !== undefined && b.readyDeadlineAt !== null || Number.isNaN(deadline)) {
+      fail("bad_request", "readyDeadlineAt must be an ISO 8601 date-time, or null.");
+    }
+    Object.assign(s.cfg, settings);
+    if (b.polls !== undefined) s.polls = b.polls;
+    if (b.status === "Active" && s.status === "Pending") activateSession(s);
+    if (b.registered === true && s.status !== "Not Active") registerSession(s);
+    if (b.ready === true && s.status !== "Not Active" && !s.ready) markSessionReady(s);
+    // The ready deadline, set or back-dated (deadlinePassed: one second ago). Either counts the server as registered,
+    // so a later poll never replaces it; null clears it (and the registration).
+    if (b.deadlinePassed === true || typeof deadline === "number") {
+      if (s.registeredAt === null) s.registeredAt = now();
+      s.readyDeadlineAt = b.deadlinePassed === true ? now() - 1000 : deadline;
+    } else if (b.readyDeadlineAt === null) {
+      s.registeredAt = null;
+      s.readyDeadlineAt = null;
+    }
+    if (b.status === "Not Active" && s.status !== "Not Active") endSession(s, s.cfg.stopReason ?? "PROCESS_EXIT");
+    return { ok: true, session: sessionControlOut(s) };
   });
   // Sign in with SplatterVault: what the player does on the website. Device codes are never listed or answered.
   control("GET", "/__mock/activation", () => ({ activations: [...state.activations.values()].map((a) => ({ userCode: a.userCode, status: a.status,
@@ -1762,7 +2117,9 @@ export function createMock(options = {}) {
     return status;
   }
 
-  const errorOut = (e) => {
+  const errorOut = (e, path) => {
+    // The platform routes (sessions, regions) refuse in the platform's shape (a malformed body, for one).
+    if (e instanceof ApiError && path && isPlatformPath(path)) return platformErr(e.status, e.message, undefined, { ...(e.headers ?? {}) });
     if (e instanceof ApiError) {
       const body = { error: e.code, message: e.message, ...(e.extra ?? {}) };
       if (e.details !== undefined) body.details = e.details;
@@ -1786,13 +2143,24 @@ export function createMock(options = {}) {
     if (f.times <= 0) state.faults.splice(i, 1);
     return f;
   }
+  // The Retry-After the API sends for a code when the fault names none: a rate limit 60 s (PlayerAuthErrorFilter,
+  // studioErrorShape), an organization key's start rate its own wait (60 s at most), its concurrency limit 30 s
+  // (orgApiKeyStartGuard CONCURRENCY_RETRY_AFTER_SECONDS), player data's data_busy 1 s. Other codes: none.
+  const DEFAULT_RETRY_AFTER = { rate_limited: "60", api_key_rate_limit: "60", api_key_concurrency_limit: "30", data_busy: "1" };
   function faultOut(f, path) {
     if (f.tokenExpired) return { status: 401, body: { error: "token_expired", message: "Token expired" } };
+    const platform = isPlatformPath(path);
+    // The platform routes carry a code only when the fault gives one (`error` is the player routes' field); the player
+    // routes answer error, else code, else the status's default code.
+    const code = platform ? f.code : f.error ?? f.code ?? defaultFaultCode(f.status, path);
     const headers = {};
-    if (f.retryAfter !== null) headers["Retry-After"] = f.retryAfter;
-    else if (f.status === 429) headers["Retry-After"] = "60";
+    // retryAfter: a value is sent as given; null sends none; left out, the code's default (above), if it has one.
+    if (f.retryAfter !== undefined && f.retryAfter !== null) headers["Retry-After"] = f.retryAfter;
+    else if (f.retryAfter === undefined && code && DEFAULT_RETRY_AFTER[code]) headers["Retry-After"] = DEFAULT_RETRY_AFTER[code];
     if (f.raw !== null) return { status: f.status, raw: f.raw, contentType: f.contentType, headers };
-    const code = f.error ?? defaultFaultCode(f.status, path);
+    // The platform routes (sessions, regions) answer PlatformError: { name, message, status, errors } (+ code, listed in
+    // errors, when the fault gives one).
+    if (platform) return platformErr(f.status, f.message ?? undefined, code ?? undefined, headers);
     return { status: f.status, headers, body: { error: code, message: f.message ?? MESSAGES[code] ?? "Injected fault." } };
   }
 
@@ -1858,12 +2226,17 @@ export function createMock(options = {}) {
         const m = r.re.exec(path);
         if (m) { match = { r, params: Object.fromEntries(r.names.map((n, i) => [n, m[i + 1]])) }; break; }
       }
-      if (!match) fail("not_found");
-      const ctx = { method, path, query: url.searchParams, headers, body, params: match.params, ip: req.socket.remoteAddress };
-      if (match.r.auth) ctx.auth = authenticate(ctx);
-      out = await match.r.handler(ctx);
+      if (!match && !isPlatformPath(path)) fail("not_found");
+      if (!match) {
+        // A route the mock does not serve under a platform path: Ts.ED's not-found (the studio routes: not_found above).
+        out = platformRouteMissing(req.url);
+      } else {
+        const ctx = { method, path, url: req.url, query: url.searchParams, headers, body, params: match.params, ip: req.socket.remoteAddress };
+        if (match.r.auth) ctx.auth = authenticate(ctx);
+        out = await match.r.handler(ctx);
+      }
     } catch (e) {
-      out = errorOut(e);
+      out = errorOut(e, path);
     }
     if (fault && fault.after) {
       if (fault.drop) { entry.status = "dropped-after"; req.socket.destroy(); return; }
@@ -1906,8 +2279,17 @@ export function startMock({ port = 8787, host = "127.0.0.1", ...options } = {}) 
   });
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isMain) {
+// Started as a program (not imported): compare real paths, so a symlinked checkout, a symlinked folder on the way
+// (macOS /var -> /private/var) or a relative argv[1] still starts it. Node gives the module its real path by default.
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+if (isMainModule()) {
   const a = parseArgs(process.argv.slice(2));
   const num = (v, d) => (v === undefined ? d : Number(v));
   const m = await startMock({
@@ -1918,7 +2300,24 @@ if (isMain) {
   });
   console.log(`[mock] SplatterVault studio API mock ${MOCK_VERSION} listening on http://${m.host}:${m.port}/rest ` +
     `(gameId ${TEST.gameId}, token ttl ${m.options.tokenTtl}s, pid ${process.pid})`);
-  const stop = () => m.server.close(() => process.exit(0));
+  let stopping = false;
+  const stop = () => {
+    if (stopping) return;
+    stopping = true;
+    m.server.close(() => process.exit(0));
+    m.server.closeAllConnections?.();
+    // Never hang on a connection that will not close.
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
+  // --exit-on-stdin-close (opt-in): exit once stdin ends. A parent that starts the mock with a pipe on its stdin and
+  // keeps it open (a test host) can stop it by closing the pipe, and the operating system closes it when the parent
+  // dies, so a killed test run leaves no mock behind. Without a pipe (a terminal, /dev/null) it would exit at once.
+  if (a["exit-on-stdin-close"] === true || a["exit-on-stdin-close"] === "true") {
+    process.stdin.on("end", stop);
+    process.stdin.on("close", stop);
+    process.stdin.on("error", stop);
+    process.stdin.resume();
+  }
 }

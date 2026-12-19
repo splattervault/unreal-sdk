@@ -590,6 +590,23 @@ Sv->ServerPools().Claim(PoolId, FSvPoolClaimRequest()).Next([](const TSvResult<F
 });
 ```
 
+Stop works only on an Active session: one still starting (`Pending`) or not started yet (`Scheduled`) is refused with
+400 "Can only stop active sessions". Delete it instead with `DeletePending` (`DELETE /subscriptions/sessions/{id}`,
+any session type): the session ends Not Active and SplatterVault releases its server (nothing ran for a Scheduled
+session). For a Scheduled session, `CancelSchedule` (or `Subscription().CancelSchedule`) is the alternative.
+
+```cpp
+Sv->Sessions().DeletePending(SessionId).Next([](const TSvResult<FSvDeleteSessionResult>& R)
+{
+    // R.GetValue().Message and .Session (Not Active). 400 "Can only delete pending or scheduled sessions": read the
+    // session with Get. Active: stop it instead. Not Active: it already ended (for example an earlier delete whose
+    // answer was lost). Never sent again by the SDK: after a lost answer, OutcomeUnknown is set.
+});
+```
+
+An organization key needs Stop own sessions (`org:stop_own_sessions`, its own sessions) or Stop sessions
+(`org:stop_sessions`).
+
 `SvConnectionUrl(Session)` builds the `wss://` URL browsers join (never from host and port: the certificate is for the
 address SplatterVault gives). `WaitUntilReady` with `RequireSecureUrl` waits for it.
 
