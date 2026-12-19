@@ -5,6 +5,11 @@ All notable changes to the SplatterVault Unreal Engine plugin. The format follow
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+Built and tested on Unreal Engine 5.6 (Win64 editor, 183 automation tests against the SDK mock) and the Server code
+compiled for Linux with Unreal Engine 5.8.
+
 ### Added
 
 - `Sessions().DeletePending(SessionId)` (`DELETE /subscriptions/sessions/{sessionId}`, `sessions.deletePending`),
