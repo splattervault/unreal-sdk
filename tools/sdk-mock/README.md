@@ -130,6 +130,9 @@ test game uses them). A placed address in `latam` gets region `VSAO`. The mock h
 `203.0.113.x` in `us-east` (US) and `198.51.100.x` in `europe` (DE). A placed address is always `located: true`: its
 own area when listed, else the first listed area (the API answers the nearest listed one), with that area's first
 region. Any other address is not placed: `located: false`, the first listed area, `region` and `countryCode` null.
+Every row carries `vpn`, reported on its own whatever `located` says: the mock has no VPN list and answers `vpn: true`
+only for `203.0.113.200` to `203.0.113.254` (still placed in `us-east` like the rest of `203.0.113.x`), `false` for
+every other address.
 
 Game-server sessions (keyed; any `X-API-Key` or `Authorization` header counts, none is 401 `Authentication
 required`). Refusals are the platform's shape, `{ name, message, status, errors }` (`name` such as `BAD_REQUEST`,
@@ -390,4 +393,6 @@ Faults: `POST /__mock/fault` with
 - `POST /regions/player-areas` checks no key or token either (only that one is sent), accepts any address string
   (the API refuses one that is not IPv4 or IPv6), places only the two test ranges above, and computes no distance: a
   placed address whose own area is not listed gets the first listed area, where the API gives the nearest listed one.
-  Its 400 texts are the mock's own.
+  It flags only the one test range above as `vpn`, where the API checks the address's network against SplatterVault's
+  list of VPN providers, hosting and cloud networks and some Tor networks (a hint, not proof). Its 400 texts are the
+  mock's own.

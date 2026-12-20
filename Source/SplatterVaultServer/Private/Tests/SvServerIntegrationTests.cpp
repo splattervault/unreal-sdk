@@ -158,6 +158,9 @@ bool FSvServerMockRoutesTest::RunTest(const FString& Parameters)
 						T->TestFalse(TEXT("third is not located"), P[2].Located);
 						T->TestTrue(TEXT("third has no region"), P[2].Region.IsEmpty());
 						T->TestTrue(TEXT("third has no country"), P[2].CountryCode.IsEmpty());
+						T->TestFalse(TEXT("first is not a vpn"), P[0].Vpn);
+						T->TestFalse(TEXT("second is not a vpn"), P[1].Vpn);
+						T->TestFalse(TEXT("third is not a vpn"), P[2].Vpn);
 					}
 
 					S->Current = TEXT("Regions().PlayerArea (areas limited)");
@@ -168,6 +171,7 @@ bool FSvServerMockRoutesTest::RunTest(const FString& Parameters)
 						if (!Ok(T, S, R5)) return;
 						T->TestTrue(TEXT("located"), R5.GetValue().Located);
 						T->TestEqual(TEXT("the one listed area is chosen"), R5.GetValue().Area, FString(TEXT("europe")));
+						T->TestFalse(TEXT("not a vpn"), R5.GetValue().Vpn);
 
 						S->Current = TEXT("Regions().ReadyTimes (game key)");
 						FSvReadyTimesGame Game;

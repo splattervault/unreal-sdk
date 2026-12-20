@@ -4711,7 +4711,7 @@
             },
             "minItems": 1,
             "maxItems": 100,
-            "description": "The players' public addresses (IPv4 or IPv6), 1 to 100; never stored or logged. Duplicates are answered one entry each. An address that is not IPv4 or IPv6 is 400."
+            "description": "The players' public addresses (IPv4 or IPv6), 1 to 100; never stored or logged. Duplicates are answered one entry each. An address that is not IPv4 or IPv6 is 400. Send each player's own address, never a proxy's, relay's or load balancer's."
           },
           "areas": {
             "type": "array",
@@ -4732,7 +4732,8 @@
           "located",
           "area",
           "region",
-          "countryCode"
+          "countryCode",
+          "vpn"
         ],
         "properties": {
           "ip": {
@@ -4760,6 +4761,10 @@
             "description": "The address's country (ISO 3166-1 alpha-2) when placed, else null. Never city or coordinates.",
             "nullable": true,
             "example": "US"
+          },
+          "vpn": {
+            "type": "boolean",
+            "description": "True when the address belongs to a network on SplatterVault's list of VPN providers, hosting and cloud networks and some Tor networks. It is a hint, not proof: some home and business connections on those networks answer true; false only means the network is not on the list or the address cannot be checked (a private address, for one); and the list may change. Do not block or kick a player on it alone. It is reported on its own, whatever located says. A player on a VPN is placed by the VPN's exit, so their area may not be where they are. Send each player's own address, never a proxy's, relay's or load balancer's: those answer true, in the proxy's area."
           }
         }
       },
@@ -15131,7 +15136,7 @@
             }
           }
         },
-        "description": "Places each player in a queue area: send the players' addresses (playerIps) and the areas you run servers in (areas; left out: every area, latam only while one of its cities is switched on), get one entry per address in request order: the nearest listed area, its nearest region, and the country. An area's Vultr cities count for distance like its other regions, whether or not they are enabled for your game, but region names a Vultr city only in an area with no DigitalOcean region (latam: VSAO, VMEX or VSCL); elsewhere it is the area's nearest DigitalOcean region (Indianapolis: us-central, MKC1). Queue players by area, then start the session with region set to the area's id (sessions.createCredit and the like) for the players who share it. Needs a signed-in caller (a website sign-in, a personal API key or an organization API key), no permission. Rate limited to 500 requests a minute per caller (one limit per person, one per organization API key's organization, from any address), at most 100 addresses a call: one call per player caps a matchmaker at about 8 lookups a second, so batch up to 100 addresses a call. An address GeoIP cannot place answers located false, the first listed area (us-east when none are listed) and region and countryCode null. Addresses are never stored or logged. A 400 never repeats a submitted value. Each area you queue by needs a server pool in it for fast starts; latam (Latin America) takes no server pool, and starts only a game enabled for its cities (GET /regions/areas with gameKey lists it only then): list your own areas when you do not run it.",
+        "description": "Places each player in a queue area: send the players' addresses (playerIps) and the areas you run servers in (areas; left out: every area, latam only while one of its cities is switched on), get one entry per address in request order: the nearest listed area, its nearest region, the country, and vpn. An area's Vultr cities count for distance like its other regions, whether or not they are enabled for your game, but region names a Vultr city only in an area with no DigitalOcean region (latam: VSAO, VMEX or VSCL); elsewhere it is the area's nearest DigitalOcean region (Indianapolis: us-central, MKC1). Queue players by area, then start the session with region set to the area's id (sessions.createCredit and the like) for the players who share it. Needs a signed-in caller (a website sign-in, a personal API key or an organization API key), no permission. Rate limited to 500 requests a minute per caller (one limit per person, one per organization API key's organization, from any address), at most 100 addresses a call: one call per player caps a matchmaker at about 8 lookups a second, so batch up to 100 addresses a call. An address GeoIP cannot place answers located false, the first listed area (us-east when none are listed) and region and countryCode null. vpn is true when the address belongs to a network on SplatterVault's list of VPN providers, hosting and cloud networks and some Tor networks. It is a hint, not proof: some home and business connections on those networks answer true; false only means the network is not on the list or the address cannot be checked (a private address, for one); and the list may change. Do not block or kick a player on it alone. It is reported on its own, whatever located says. A player on a VPN is placed by the VPN's exit, so their area may not be where they are. Send each player's own address, never a proxy's, relay's or load balancer's: those answer true, in the proxy's area. Addresses are never stored or logged. A 400 never repeats a submitted value. Each area you queue by needs a server pool in it for fast starts; latam (Latin America) takes no server pool, and starts only a game enabled for its cities (GET /regions/areas with gameKey lists it only then): list your own areas when you do not run it.",
         "summary": "Place each player in a queue area: { playerIps, areas? } (IPv4/IPv6, at most 100)",
         "operationId": "regions.playerAreas",
         "tags": [
@@ -15167,7 +15172,7 @@
           {
             "lang": "TypeScript",
             "label": "TypeScript (@splattervault/server)",
-            "source": "// POST /regions/player-areas with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// sv.regions.playerAreas and sv.regions.playerArea: @splattervault/server 0.4.0 or later.\n// Your match server knows the players' addresses; none is stored.\nconst { players } = await sv.regions.playerAreas([\"198.51.100.23\", \"203.0.113.54\"], { areas: [\"us-east\", \"europe\"] });\n// players[0]: { ip, located, area, region, countryCode }; area is what to send as region on session create.\nconst one = await sv.regions.playerArea(\"198.51.100.23\", { areas: [\"us-east\", \"europe\"] }); // a single player"
+            "source": "// POST /regions/player-areas with @splattervault/server 0.2 (preview), Node.js 20+, on your backend only: never in a game build.\nimport { SplatterVault } from \"@splattervault/server\";\n\nconst sv = new SplatterVault({ apiKey: process.env.SV_API_KEY }); // an organization key, from your server's secrets\n// sv.regions.playerAreas and sv.regions.playerArea: @splattervault/server 0.4.0 or later.\n// Your match server knows the players' addresses; none is stored.\nconst { players } = await sv.regions.playerAreas([\"198.51.100.23\", \"203.0.113.54\"], { areas: [\"us-east\", \"europe\"] });\n// players[0]: { ip, located, area, region, countryCode, vpn }; area is what to send as region on session create.\nconst one = await sv.regions.playerArea(\"198.51.100.23\", { areas: [\"us-east\", \"europe\"] }); // a single player"
           }
         ]
       }

@@ -1399,9 +1399,11 @@ export function createMock(options = {}) {
   // VSAO: the API names a Vultr city only in latam, which has no DigitalOcean region). The areas are the API's eight,
   // latam included; left out, the API lists latam only while one of its cities is switched on, and the mock's Latin
   // America cities are on (its test game uses them), so the default is all eight, latam last. An unplaced
-  // address gets the first listed area with a null region and countryCode. Areas are read as the API reads them (any
-  // letter case, spaces or underscores for the dashes; answered canonical), and one listed twice is a 400. Refusals
-  // are the platform's shape.
+  // address gets the first listed area with a null region and countryCode. Every row carries vpn, reported on its own
+  // as the API does: the mock has no VPN list and answers vpn true only for 203.0.113.200 to 203.0.113.254 (still
+  // placed in us-east, like the rest of 203.0.113.x), false for every other address. Areas are read as the API reads
+  // them (any letter case, spaces or underscores for the dashes; answered canonical), and one listed twice is a 400.
+  // Refusals are the platform's shape.
   route("POST", "/rest/regions/player-areas", (ctx) => {
     const bad = (message) => platformErr(400, message);
     if (noKey(ctx)) return platformErr(401);
@@ -1425,12 +1427,17 @@ export function createMock(options = {}) {
       }
     }
     const firstRegion = (id) => known.find((a) => a.id === id).regions[0];
+    const isVpn = (ip) => {
+      const m = /^203\.0\.113\.(\d{1,3})$/.exec(ip);
+      return m !== null && Number(m[1]) >= 200 && Number(m[1]) <= 254;
+    };
     const players = b.playerIps.map((ip) => {
+      const vpn = isVpn(ip);
       const spot = ip.startsWith("203.0.113.") ? { area: "us-east", countryCode: "US" }
         : ip.startsWith("198.51.100.") ? { area: "europe", countryCode: "DE" } : undefined;
-      if (!spot) return { ip, located: false, area: areas[0], region: null, countryCode: null };
+      if (!spot) return { ip, located: false, area: areas[0], region: null, countryCode: null, vpn };
       const area = areas.includes(spot.area) ? spot.area : areas[0];
-      return { ip, located: true, area, region: firstRegion(area), countryCode: spot.countryCode };
+      return { ip, located: true, area, region: firstRegion(area), countryCode: spot.countryCode, vpn };
     });
     return { status: 200, body: { players } };
   });

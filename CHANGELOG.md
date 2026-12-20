@@ -5,6 +5,16 @@ All notable changes to the SplatterVault Unreal Engine plugin. The format follow
 
 ## [Unreleased]
 
+### Added
+
+- `FSvPlayerAreaInfo::Vpn` (`vpn` on each `POST /regions/player-areas` entry, from `PlayerAreas` and `PlayerArea`): true
+  when the address belongs to a network on SplatterVault's list of VPN providers, hosting and cloud networks and some Tor
+  networks. It is a hint, not proof: some home and business connections on those networks answer true, false only means
+  the network is not on the list or the address cannot be checked, and the list may change; do not block or kick a player
+  on it alone. It is reported on its own, whatever `Located` says; a player on a VPN is placed by the VPN's exit, so their
+  area may not be where they are. Send each player's own address, never a proxy's, relay's or load balancer's. False
+  from an older API.
+
 ## [0.4.0] - 2026-12-19
 
 Built and tested on Unreal Engine 5.6 (Win64 editor, 183 automation tests against the SDK mock) and the Server code

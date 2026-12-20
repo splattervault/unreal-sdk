@@ -338,14 +338,18 @@ async function flow(mock) {
   // Like the API: a placed address always gets one of the listed areas (located true), even when its own is not listed.
   // The mock computes no distance: it answers the first listed area, with that area's first region.
   const unlisted = (await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["203.0.113.1", "10.0.0.1"], areas: ["europe", "us-west"] }, expect: 200 })).json;
-  ok(JSON.stringify(unlisted.players[0]) === JSON.stringify({ ip: "203.0.113.1", located: true, area: "europe", region: "FRA1", countryCode: "US" }), "player-areas: a placed address whose area is not listed is located, in the first listed area");
-  ok(JSON.stringify(unlisted.players[1]) === JSON.stringify({ ip: "10.0.0.1", located: false, area: "europe", region: null, countryCode: null }), "player-areas: an unplaced address gets the first listed area");
+  ok(JSON.stringify(unlisted.players[0]) === JSON.stringify({ ip: "203.0.113.1", located: true, area: "europe", region: "FRA1", countryCode: "US", vpn: false }), "player-areas: a placed address whose area is not listed is located, in the first listed area");
+  ok(JSON.stringify(unlisted.players[1]) === JSON.stringify({ ip: "10.0.0.1", located: false, area: "europe", region: null, countryCode: null, vpn: false }), "player-areas: an unplaced address gets the first listed area");
+  // vpn is reported on its own: the mock flags 203.0.113.200 to 203.0.113.254 only, still placed.
+  const vpn = (await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["203.0.113.200", "203.0.113.254", "203.0.113.199", "203.0.113.255", "198.51.100.200", "192.0.2.200"], areas: ["us-east", "europe"] }, expect: 200 })).json;
+  ok(JSON.stringify(vpn.players[0]) === JSON.stringify({ ip: "203.0.113.200", located: true, area: "us-east", region: "NYC3", countryCode: "US", vpn: true }), "player-areas: 203.0.113.200 is on a VPN and still placed");
+  ok(JSON.stringify(vpn.players.map((p) => p.vpn)) === JSON.stringify([true, true, false, false, false, false]), "player-areas: vpn only for 203.0.113.200 to 203.0.113.254");
   // The API's spellings (parseAreaId): any letter case, spaces or underscores for the dashes; answered canonical.
   const spelled = (await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["198.51.100.4", "10.0.0.2"], areas: ["US_EAST", "Europe"] }, expect: 200 })).json;
   ok(spelled.players[0].area === "europe" && spelled.players[0].located === true && spelled.players[1].area === "us-east", "player-areas: US_EAST and Europe are us-east and europe");
   ok((await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["198.51.100.4"], areas: [" us east "] }, expect: 200 })).json.players[0].area === "us-east", "player-areas: \"us east\" is us-east");
   const latam = (await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["203.0.113.1"], areas: ["latam"] }, expect: 200 })).json;
-  ok(JSON.stringify(latam.players[0]) === JSON.stringify({ ip: "203.0.113.1", located: true, area: "latam", region: "VSAO", countryCode: "US" }), "player-areas: latam is accepted (region VSAO)");
+  ok(JSON.stringify(latam.players[0]) === JSON.stringify({ ip: "203.0.113.1", located: true, area: "latam", region: "VSAO", countryCode: "US", vpn: false }), "player-areas: latam is accepted (region VSAO)");
   await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["203.0.113.1"], areas: ["us-east", "us-central", "us-west", "europe", "southeast-asia", "south-asia", "oceania", "latam"] }, expect: 200, label: "player-areas: all eight areas" });
   // Duplicates after normalising, an unknown area, an empty list: 400.
   await call("POST", "/regions/player-areas", { headers: { "X-API-Key": "sv_org_mock_key" }, body: { playerIps: ["198.51.100.4"], areas: ["us-east", "US East"] }, expect: 400, label: "player-areas: the same area twice, spelled two ways" });

@@ -168,8 +168,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvRegionsPlayerAreasTest, "SplatterVault.Serve
 bool FSvRegionsPlayerAreasTest::RunTest(const FString& Parameters)
 {
 	FRig Rig;
-	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"203.0.113.10\",\"located\":true,\"area\":\"us-east\",\"region\":\"NYC3\",\"countryCode\":\"US\"},")
-		TEXT("{\"ip\":\"10.0.0.1\",\"located\":false,\"area\":\"europe\",\"region\":null,\"countryCode\":null}]}"));
+	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"203.0.113.10\",\"located\":true,\"area\":\"us-east\",\"region\":\"NYC3\",\"countryCode\":\"US\",\"vpn\":true},")
+		TEXT("{\"ip\":\"10.0.0.1\",\"located\":false,\"area\":\"europe\",\"region\":null,\"countryCode\":null,\"vpn\":false}]}"));
 	FSplatterVaultServerClient& Sv = Rig.Make();
 
 	TArray<FString> Players;
@@ -189,7 +189,9 @@ bool FSvRegionsPlayerAreasTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("area"), R.GetValue().Players[0].Area, FString(TEXT("us-east")));
 	TestEqual(TEXT("region"), R.GetValue().Players[0].Region, FString(TEXT("NYC3")));
 	TestEqual(TEXT("country"), R.GetValue().Players[0].CountryCode, FString(TEXT("US")));
+	TestTrue(TEXT("vpn"), R.GetValue().Players[0].Vpn);
 	TestFalse(TEXT("unplaced"), R.GetValue().Players[1].Located);
+	TestFalse(TEXT("unplaced is not a vpn"), R.GetValue().Players[1].Vpn);
 	TestEqual(TEXT("unplaced area is the first listed"), R.GetValue().Players[1].Area, FString(TEXT("europe")));
 	TestEqual(TEXT("null region is empty"), R.GetValue().Players[1].Region, FString());
 	TestEqual(TEXT("null country is empty"), R.GetValue().Players[1].CountryCode, FString());
@@ -198,6 +200,21 @@ bool FSvRegionsPlayerAreasTest::RunTest(const FString& Parameters)
 	TSvFuture<FSvPlayerAreasAnswer> NoAreas = Sv.Regions().PlayerAreas(Players);
 	Result(*this, NoAreas);
 	TestEqual(TEXT("no areas: left out"), Rig.Last().Body, FString(TEXT("{\"playerIps\":[\"203.0.113.10\",\"10.0.0.1\"]}")));
+
+	// An older API without vpn: reads false and still parses.
+	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"203.0.113.10\",\"located\":true,\"area\":\"us-east\",\"region\":\"NYC3\",\"countryCode\":\"US\"}]}"));
+	TSvFuture<FSvPlayerAreasAnswer> Older = Sv.Regions().PlayerAreas(Players);
+	const TSvResult<FSvPlayerAreasAnswer> O = Result(*this, Older);
+	if (!TestTrue(TEXT("older API: answered"), O.IsOk())) return false;
+	TestEqual(TEXT("older API: one entry"), O.GetValue().Players.Num(), 1);
+	TestTrue(TEXT("older API: located"), O.GetValue().Players[0].Located);
+	TestFalse(TEXT("older API: vpn reads false"), O.GetValue().Players[0].Vpn);
+
+	// A vpn that is not a boolean is not an answer.
+	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"203.0.113.10\",\"located\":true,\"area\":\"us-east\",\"region\":\"NYC3\",\"countryCode\":\"US\",\"vpn\":\"yes\"}]}"));
+	TSvFuture<FSvPlayerAreasAnswer> Wrong = Sv.Regions().PlayerAreas(Players);
+	const TSvResult<FSvPlayerAreasAnswer> W = Result(*this, Wrong);
+	TestTrue(TEXT("vpn not a boolean: invalid_response"), W.IsError() && W.GetError().Is(SvErrorCodes::InvalidResponse));
 	return true;
 }
 
@@ -205,7 +222,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvRegionsPlayerAreaTest, "SplatterVault.Server
 bool FSvRegionsPlayerAreaTest::RunTest(const FString& Parameters)
 {
 	FRig Rig;
-	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"203.0.113.10\",\"located\":true,\"area\":\"europe\",\"region\":\"FRA1\",\"countryCode\":\"DE\"}]}"));
+	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"203.0.113.10\",\"located\":true,\"area\":\"europe\",\"region\":\"FRA1\",\"countryCode\":\"DE\",\"vpn\":false}]}"));
 	FSplatterVaultServerClient& Sv = Rig.Make();
 
 	TArray<FString> Areas;
@@ -217,6 +234,7 @@ bool FSvRegionsPlayerAreaTest::RunTest(const FString& Parameters)
 	if (!TestTrue(TEXT("answered"), R.IsOk())) return false;
 	TestEqual(TEXT("area"), R.GetValue().Area, FString(TEXT("europe")));
 	TestEqual(TEXT("region"), R.GetValue().Region, FString(TEXT("FRA1")));
+	TestFalse(TEXT("not a vpn"), R.GetValue().Vpn);
 
 	// An answer with no entry is not a player.
 	Rig.Answer(200, TEXT("{\"players\":[]}"));
@@ -414,7 +432,7 @@ bool FSvRegionsPublicNoKeyTest::RunTest(const FString& Parameters)
 	ExpectNoKey(*this, Rig.Last());
 
 	// The keyed ones carry it.
-	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"1.2.3.4\",\"located\":false,\"area\":\"us-east\",\"region\":null,\"countryCode\":null}]}"));
+	Rig.Answer(200, TEXT("{\"players\":[{\"ip\":\"1.2.3.4\",\"located\":false,\"area\":\"us-east\",\"region\":null,\"countryCode\":null,\"vpn\":false}]}"));
 	TSvFuture<FSvPlayerAreaInfo> E = Sv.Regions().PlayerArea(TEXT("1.2.3.4"));
 	Result(*this, E);
 	TestTrue(TEXT("playerAreas sends the key"), Rig.Last().Headers.Find(TEXT("X-API-Key")) != nullptr);

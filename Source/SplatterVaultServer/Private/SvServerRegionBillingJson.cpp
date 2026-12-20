@@ -31,6 +31,7 @@ bool SvJsonRead(const FSvRawJson& R, int32 Node, FSvPlayerAreaInfo& Out)
 	O.String(TEXT("area"), Out.Area);
 	O.String(TEXT("region"), Out.Region);
 	O.String(TEXT("countryCode"), Out.CountryCode);
+	O.Bool(TEXT("vpn"), Out.Vpn);
 	return O.Ok();
 }
 
