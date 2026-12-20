@@ -5,6 +5,10 @@ All notable changes to the SplatterVault Unreal Engine plugin. The format follow
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
+Built on Unreal Engine 5.6 (Win64 editor) with its unit tests passing, the player-areas tests included.
+
 ### Added
 
 - `FSvPlayerAreaInfo::Vpn` (`vpn` on each `POST /regions/player-areas` entry, from `PlayerAreas` and `PlayerArea`): true

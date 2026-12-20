@@ -15,7 +15,7 @@ SplatterVault's studio services for Unreal Engine game clients, in C++ and Bluep
   a game server running on SplatterVault, offline player-token verification, and the organization-key studio API for
   your own servers and backends (`SplatterVaultServer` module, Unreal 5.5+, Server and Editor targets).
 
-Version **0.4.0 (preview)**. Unreal Engine **5.3 or newer**, on Win64 and Android (Meta Quest) for the player client;
+Version **0.5.0 (preview)**. Unreal Engine **5.3 or newer**, on Win64 and Android (Meta Quest) for the player client;
 Linux and LinuxArm64 for the game-server helpers and token verifier only (player sign-in on Linux is not supported
 yet). The code also has paths for Mac and iOS (with an obfuscated token store, see [Security](#security-and-storage)),
 but they are not built yet and the plugin does not list them. The keyed server module needs Unreal 5.5+.

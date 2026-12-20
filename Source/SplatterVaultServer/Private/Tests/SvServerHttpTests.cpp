@@ -968,7 +968,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSvServerHttpUserAgentTest, "SplatterVault.Serv
 bool FSvServerHttpUserAgentTest::RunTest(const FString& Parameters)
 {
 	const FString Sdk = FString::Printf(TEXT("splattervault-unreal/%s"), SPLATTERVAULT_SDK_VERSION);
-	TestEqual(TEXT("version"), Sdk, FString(TEXT("splattervault-unreal/0.4.0")));
+	TestEqual(TEXT("version"), Sdk, FString(TEXT("splattervault-unreal/0.5.0")));
 	{
 		FRig Rig;
 		Rig.Answer(Answer(200, TEXT("{}")));
